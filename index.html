@@ -86,12 +86,34 @@ option{color:var(--ink);background:var(--bg)}
 .miss .b{height:10px;background:var(--red);border-radius:6px}
 .cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
 .cta .p{background:var(--red);color:#fff;font-weight:700}
+#auth{max-width:460px;margin:0 auto;padding:28px 16px}
+#auth .card{background:var(--panel);border-radius:18px;padding:22px}
+#auth h2{font-size:32px;line-height:1.05;margin:0 0 6px}
+.f{display:grid;gap:4px;margin:12px 0;font-size:15px}
+.f input{min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px;width:100%}
+#aGo,.p{background:var(--red);color:#fff;font-weight:700;width:100%;min-height:48px}
+#aMsg.err{color:var(--red)}
+.alinks{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:14px}
+.alinks button{background:none;padding:0 2px;min-height:44px;color:var(--ind);text-decoration:underline;font-size:15px}
+:root:not([data-theme=light]) .alinks button{color:light-dark(var(--ind),#c9d3f5)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<header><div class="wrap"><h1>Ting <span>listening trainer</span></h1><button class="hbtn hidden" id="quit">End round</button></div></header>
+<header><div class="wrap"><h1>Ting <span>listening trainer</span></h1><button class="hbtn hidden" id="quit">End round</button><button class="hbtn hidden" id="acct">Sign in</button></div></header>
 
+<div id="auth" class="hidden"><div class="card">
+  <h2 id="aTitle">Sign in</h2>
+  <p class="note" id="aSub"></p>
+  <form id="aForm" novalidate>
+    <label class="f" id="fName">Name<input id="aName" autocomplete="name" maxlength="40"></label>
+    <label class="f" id="fEmail">Email<input id="aEmail" type="email" autocomplete="email" inputmode="email"></label>
+    <label class="f" id="fPass">Password<input id="aPass" type="password" autocomplete="current-password" minlength="8"></label>
+    <p id="aMsg" class="note" role="status"></p>
+    <button class="p" id="aGo">Sign in</button>
+  </form>
+  <div class="alinks" id="aLinks"></div>
+</div></div>
 <main id="menu">
   <div class="hero"><div class="wrap">
     <h2>Hear it. Tap it. Next.</h2>
@@ -201,7 +223,14 @@ const LANGS={
 
 /* ---------- state & storage ---------- */
 const $=id=>document.getElementById(id);
-const store={get(k,d){try{return JSON.parse(localStorage.getItem('kk_'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('kk_'+k,JSON.stringify(v))}catch{}}};
+/* ---------- accounts: fill in from the Supabase project (Project settings > API) ---------- */
+const SB_URL='https://mmcpnrbpeaomsnjlhlye.supabase.co',SB_KEY='sb_publishable_Iz0MvJ1aCxuoLzayyGo_6A_j_0F9xul';
+const ACCT=!!(SB_URL&&SB_KEY)&&/(^|\.)github\.io$|^localhost$/.test(location.hostname);
+const LS={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
+const ACTIVE=ACCT?LS.get('kk_active')||'':'';
+const PFX='kk_'+(ACTIVE?'u_'+ACTIVE+'_':'');
+let schedulePush=()=>{};
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(PFX+k))??d}catch{return d}},set(k,v){try{localStorage.setItem(PFX+k,JSON.stringify(v))}catch{}schedulePush()}};
 const S=Object.assign({lang:'ja',voice:'',rate:'1',len:'30',roma:true},store.get('settings',{}));
 let lang,deck,Q,round,voices=[];
 const synth=window.speechSynthesis;
@@ -296,7 +325,7 @@ function makeQ(){
 }
 
 /* ---------- drill loop ---------- */
-function show(id){for(const x of['menu','drill','result'])$(x).classList.toggle('hidden',x!==id);$('quit').classList.toggle('hidden',id!=='drill')}
+function show(id){for(const x of['menu','drill','result','auth'])$(x).classList.toggle('hidden',x!==id);$('quit').classList.toggle('hidden',id!=='drill')}
 function start(id){
   deck=lang.decks.find(d=>d.id===id);
   round={correct:0,tries:0,times:[],miss:{},queue:[],n:+S.len};
@@ -398,7 +427,85 @@ addEventListener('keydown',e=>{
   const i=+e.key-1;if(i>=0&&i<Q.opts.length)answer(val(Q.opts[i]));
 });
 
+/* ---------- accounts ---------- */
+let sb=null,user=null,mode='in';
+const ownKeys=pre=>{const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(pre)&&!(pre==='kk_'&&/^kk_(u_|active|seen)/.test(k)))o[k.slice(pre.length)]=localStorage.getItem(k)}}catch{}return o};
+async function pull(u){
+  const pre='kk_u_'+u.id+'_';
+  const {data,error}=await sb.from('progress').select('data').eq('user_id',u.id).maybeSingle();
+  if(error)throw error;
+  const src=data?.data||ownKeys('kk_'); // a new account starts with this device's guest progress
+  for(const[k,v] of Object.entries(src))LS.set(pre+k,v);
+  if(!data)await sb.from('progress').upsert({user_id:u.id,data:src,updated_at:new Date().toISOString()});
+}
+let pushT;
+async function push(){if(!sb||!user)return;clearTimeout(pushT);await sb.from('progress').upsert({user_id:user.id,data:ownKeys(PFX),updated_at:new Date().toISOString()})}
+const enter=id=>{LS.set('kk_active',id);location.reload()};
+const forms={
+  welcome:['Welcome to Ting','Create a free account to save your progress and pick up on any device.',['name','email','pass'],'Create account',[['in','I already have an account'],['guest','Continue without an account']]],
+  up:['Create account','Your progress is saved to your account and syncs across devices.',['name','email','pass'],'Create account',[['in','I already have an account'],['guest','Continue without an account']]],
+  in:['Sign in','Welcome back.',['email','pass'],'Sign in',[['up','Create an account'],['forgot','Forgot password?'],['guest','Continue without an account']]],
+  forgot:['Reset password','Enter your email and we will send you a link to choose a new password.',['email'],'Send reset link',[['in','Back to sign in']]],
+  reset:['Choose a new password','Enter a new password of at least 8 characters.',['pass'],'Save password',[]],
+  account:['Your account','',[],'Sign out',[['menu','Back to drills']]]
+};
+function showAuth(m){
+  mode=m;const[t,sub,fields,go,links]=forms[m];
+  $('aTitle').textContent=t;$('aSub').textContent=m==='account'?`${user?.user_metadata?.name||'Signed in'} · ${user?.email||''}`:sub;
+  $('fName').classList.toggle('hidden',!fields.includes('name'));$('fEmail').classList.toggle('hidden',!fields.includes('email'));$('fPass').classList.toggle('hidden',!fields.includes('pass'));
+  $('aPass').autocomplete=m==='in'?'current-password':'new-password';
+  $('aGo').textContent=go;$('aGo').disabled=false;msg('');
+  $('aLinks').innerHTML=links.map(([k,l])=>`<button type="button" data-k="${k}">${l}</button>`).join('');
+  show('auth');
+}
+function msg(t,err){$('aMsg').textContent=t;$('aMsg').classList.toggle('err',!!err)}
+$('aLinks').onclick=e=>{const k=e.target.dataset?.k;if(!k)return;if(k==='guest'){LS.set('kk_seen','1');show('menu');renderMenu()}else if(k==='menu'){show('menu');renderMenu()}else showAuth(k)};
+$('acct').onclick=()=>showAuth(user?'account':'in');
+$('aForm').onsubmit=async e=>{
+  e.preventDefault();const email=$('aEmail').value.trim(),pass=$('aPass').value,name=$('aName').value.trim();
+  const need=forms[mode][2];
+  if(need.includes('name')&&!name)return msg('Please enter your name.',1);
+  if(need.includes('email')&&!/^\S+@\S+\.\S+$/.test(email))return msg('Please enter a valid email address.',1);
+  if(need.includes('pass')&&pass.length<8)return msg('Passwords need at least 8 characters.',1);
+  $('aGo').disabled=true;msg('One moment…');
+  try{
+    if(mode==='welcome'||mode==='up'){
+      const {data,error}=await sb.auth.signUp({email,password:pass,options:{data:{name},emailRedirectTo:location.origin+location.pathname}});
+      if(error)throw error;
+      if(data.session){await pull(data.user);enter(data.user.id)}
+      else{showAuth('in');$('aEmail').value=email;msg('Check your email and tap the confirmation link, then sign in here.')}
+    }else if(mode==='in'){
+      const {data,error}=await sb.auth.signInWithPassword({email,password:pass});
+      if(error)throw error;await pull(data.user);enter(data.user.id);
+    }else if(mode==='forgot'){
+      const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+      if(error)throw error;msg('If that email has an account, a reset link is on its way.');$('aGo').disabled=false;
+    }else if(mode==='reset'){
+      const {error}=await sb.auth.updateUser({password:pass});
+      if(error)throw error;msg('Password saved.');setTimeout(()=>{show('menu');renderMenu()},900);
+    }else if(mode==='account'){
+      await push().catch(()=>{});await sb.auth.signOut();enter('');
+    }
+  }catch(err){msg(err?.message||'Something went wrong. Check your connection and try again.',1);$('aGo').disabled=false}
+};
+async function initAccounts(){
+  if(!ACCT)return;
+  $('acct').classList.remove('hidden');
+  await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
+  sb=window.supabase.createClient(SB_URL,SB_KEY);
+  let recovering=/type=recovery/.test(location.hash);
+  sb.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY'){recovering=true;showAuth('reset')}});
+  const {data:{session}}=await sb.auth.getSession();user=session?.user||null;
+  if(user&&ACTIVE!==user.id){await pull(user);return enter(user.id)}
+  if(!user&&ACTIVE)return enter('');
+  $('acct').textContent=user?(user.user_metadata?.name||'Account'):'Sign in';
+  if(user){schedulePush=()=>{clearTimeout(pushT);pushT=setTimeout(()=>push().catch(()=>{}),1500)};addEventListener('visibilitychange',()=>{if(document.hidden)push().catch(()=>{})})}
+  if(recovering)showAuth('reset');
+  else if(!user&&!LS.get('kk_seen')&&$('drill').classList.contains('hidden'))showAuth('welcome');
+}
+
 renderMenu();
+initAccounts().catch(()=>{$('acct').classList.add('hidden')});
 }
 </script>
 <script>if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
