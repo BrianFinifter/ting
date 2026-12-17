@@ -86,9 +86,9 @@ option{color:var(--ink);background:var(--bg)}
 .miss .b{height:10px;background:var(--red);border-radius:6px}
 .cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
 .cta .p{background:var(--red);color:#fff;font-weight:700}
-#auth{max-width:460px;margin:0 auto;padding:28px 16px}
-#auth .card{background:var(--panel);border-radius:18px;padding:22px}
-#auth h2{font-size:32px;line-height:1.05;margin:0 0 6px}
+#auth,#plus{max-width:460px;margin:0 auto;padding:28px 16px}
+#auth .card,#plus .card{background:var(--panel);border-radius:18px;padding:22px}
+#auth h2,#plus h2{font-size:32px;line-height:1.05;margin:0 0 6px}
 .f{display:grid;gap:4px;margin:12px 0;font-size:15px}
 .f input{min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px;width:100%}
 #aGo,.p{background:var(--red);color:#fff;font-weight:700;width:100%;min-height:48px}
@@ -96,6 +96,9 @@ option{color:var(--ink);background:var(--bg)}
 .alinks{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:14px}
 .alinks button{background:none;padding:0 2px;min-height:44px;color:var(--ind);text-decoration:underline;font-size:15px}
 :root:not([data-theme=light]) .alinks button{color:light-dark(var(--ind),#c9d3f5)}
+.deck.plus .big{color:var(--ind)}:root:not([data-theme=light]) .deck.plus .big{color:light-dark(var(--ind),#c9d3f5)}
+#pBody{display:grid;gap:10px;margin:14px 0}#pBody a,#pBody button{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:12px;font-weight:700;text-decoration:none;background:var(--red);color:#fff;padding:0 14px;text-align:center}
+#pBody a.alt{background:var(--ind)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -113,6 +116,13 @@ option{color:var(--ink);background:var(--bg)}
     <button class="p" id="aGo">Sign in</button>
   </form>
   <div class="alinks" id="aLinks"></div>
+</div></div>
+<div id="plus" class="hidden"><div class="card">
+  <h2 id="pTitle">Ting Plus</h2>
+  <p>Unlock Short phrases and Simple sentences, native speaker recordings, and every new language and dialect as it arrives. Single sounds through Everyday words stay free.</p>
+  <div id="pBody"></div>
+  <p id="pMsg" class="note" role="status"></p>
+  <div class="alinks"><button type="button" id="pBack">Back to drills</button></div>
 </div></div>
 <main id="menu">
   <div class="hero"><div class="wrap">
@@ -224,6 +234,10 @@ const LANGS={
 /* ---------- state & storage ---------- */
 const $=id=>document.getElementById(id);
 /* ---------- accounts: fill in from the Supabase project (Project settings > API) ---------- */
+/* ---------- Ting Plus (paid tier). PAY_ON=false keeps everything free and hides all payment UI. ---------- */
+const PAY_ON=false;
+const PAY={name:'Ting Plus',month:{label:'$5 a month',url:''},once:{label:'$30 once, yours forever',url:''},portal:''}; // Stripe Payment Links + customer portal login link
+const PAID_DECKS=['phrases','sentences'];
 const SB_URL='https://mmcpnrbpeaomsnjlhlye.supabase.co',SB_KEY='sb_publishable_Iz0MvJ1aCxuoLzayyGo_6A_j_0F9xul';
 const ACCT=!!(SB_URL&&SB_KEY)&&/(^|\.)github\.io$|^localhost$/.test(location.hostname);
 const LS={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
@@ -249,7 +263,7 @@ function showNoVoice(t){const n=$('novoice');n.textContent=t;n.classList.remove(
 let REC={},clip;
 fetch('audio/manifest.json').then(r=>r.ok?r.json():{}).then(j=>{REC=j||{};if(!$('menu').classList.contains('hidden'))renderMenu()}).catch(()=>{});
 function speak(text,rate){
-  const f=S.rec!==false&&REC[S.lang]?.[text];
+  const f=S.rec!==false&&!paywalled()&&REC[S.lang]?.[text];
   synth?.cancel();clip?.pause();
   if(f){
     clip=new Audio(f);clip.playbackRate=Math.max(.5,rate||+S.rate);
@@ -269,17 +283,18 @@ let ac;function beep(ok){try{ac=ac||new AudioContext();const o=ac.createOscillat
 function esc(s){return String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')}
 function renderMenu(){
   lang=LANGS[S.lang]||LANGS.ja;
-  $('lang').innerHTML=Object.entries(LANGS).map(([k,l])=>`<option value="${k}">${l.name}</option>`).join('')+'<option disabled>More languages soon</option>';
+  $('lang').innerHTML=Object.entries(LANGS).map(([k,l])=>`<option value="${k}"${l.pro&&paywalled()?' disabled':''}>${l.name}${l.pro&&paywalled()?` (${PAY.name})`:''}</option>`).join('')+'<option disabled>More languages soon</option>';
   $('lang').value=S.lang;
   const best=store.get('best',{});
   $('decks').innerHTML=lang.decks.map(d=>{const b=best[S.lang+':'+d.id];
+    if(paidDeck(d)&&paywalled())return`<button class="deck plus" data-up="1"><span class="big">${PAY.name}</span><b>${d.title}</b><small>${d.desc}</small><em>Part of ${PAY.name}. Tap to see options.</em></button>`;
     if(d.unlock&&!isOpen(d)){const pre=lang.decks.find(x=>x.id===d.unlock.deck),pb=best[S.lang+':'+d.unlock.deck];return`<button class="deck locked" disabled><span class="big">Locked</span><b>${d.title}</b><small>${d.desc}</small><em>Unlocks when you get ${d.unlock.acc}% right in a round of ${pre.title}${pb?` (your best: ${pb.acc}%)`:''}</em></button>`}
     return`<button class="deck" data-d="${d.id}"><span class="big jp" dir="auto">${d.big}</span><b>${d.title}</b><small>${d.desc}</small><em>${b?`Best: ${b.acc}% · ${b.ms} ms avg`:'Not played yet'}${(c=>c?` · ${c.due} due for review · ${c.fresh} new`:'')(counts(d))}</em></button>`}).join('');
   $('rate').value=S.rate;$('len').value=S.len;$('roma').checked=S.roma;$('rec').checked=S.rec!==false;
-  const nr=Object.keys(REC[S.lang]||{}).length;$('recn').textContent=nr?`${nr} recorded items for ${lang.name}; everything else uses the device voice.`:`No recordings for ${lang.name} yet, so the device voice is used.`;
+  const nr=Object.keys(REC[S.lang]||{}).length;$('recn').textContent=nr&&paywalled()?`Native speaker recordings come with ${PAY.name}.`:nr?`${nr} recorded items for ${lang.name}; everything else uses the device voice.`:`No recordings for ${lang.name} yet, so the device voice is used.`;
   loadVoices();
 }
-$('decks').onclick=e=>{const b=e.target.closest('.deck');if(b)start(b.dataset.d)};
+$('decks').onclick=e=>{const b=e.target.closest('.deck');if(!b)return;if(b.dataset.up)showPlus();else if(b.dataset.d)start(b.dataset.d)};
 $('lang').onchange=e=>{S.lang=e.target.value;save();renderMenu()};
 for(const id of['rate','len'])$(id).onchange=e=>{S[id]=e.target.value;save()};
 $('roma').onchange=e=>{S.roma=e.target.checked;save()};
@@ -338,7 +353,7 @@ function makeQ(){
   if(deck.type==='number'){
     const lvl=Math.min(3,Math.floor(round.correct/8));const max=deck.max[lvl];
     const due=Object.keys(s).filter(k=>s[k].d<=now&&+k<=max&&!recent.includes(k));
-    const recN=Object.keys(REC[S.lang]||{}).filter(k=>/^\d+$/.test(k)&&+k<=max);
+    const recN=paywalled()?[]:Object.keys(REC[S.lang]||{}).filter(k=>/^\d+$/.test(k)&&+k<=max);
     const n=due.length?+pick(due):S.rec!==false&&recN.length>=10?+pick(recN):1+Math.floor(Math.random()*max);
     return{say:String(n),ans:String(n),label:{t:n.toLocaleString(),r:''},key:String(n),num:true};
   }
@@ -355,9 +370,10 @@ function makeQ(){
 }
 
 /* ---------- drill loop ---------- */
-function show(id){for(const x of['menu','drill','result','auth'])$(x).classList.toggle('hidden',x!==id);$('quit').classList.toggle('hidden',id!=='drill')}
+function show(id){for(const x of['menu','drill','result','auth','plus'])$(x).classList.toggle('hidden',x!==id);$('quit').classList.toggle('hidden',id!=='drill')}
 function start(id){
   deck=lang.decks.find(d=>d.id===id);
+  if(paidDeck(deck)&&paywalled())return showPlus();
   round={correct:0,tries:0,times:[],miss:{},queue:[],n:+S.len,recent:[],fresh:0};
   show('drill');
   $('sDeck').textContent=deck.title;
@@ -475,7 +491,7 @@ const forms={
   in:['Sign in','Welcome back.',['email','pass'],'Sign in',[['up','Create an account'],['forgot','Forgot password?'],['guest','Continue without an account']]],
   forgot:['Reset password','Enter your email and we will send you a link to choose a new password.',['email'],'Send reset link',[['in','Back to sign in']]],
   reset:['Choose a new password','Enter a new password of at least 8 characters.',['pass'],'Save password',[]],
-  account:['Your account','',[],'Sign out',[['menu','Back to drills']]]
+  account:['Your account','',[],'Sign out',[['plus',PAY_ON?PAY.name:''],['menu','Back to drills']].filter(x=>x[1])]
 };
 function showAuth(m){
   mode=m;const[t,sub,fields,go,links]=forms[m];
@@ -487,7 +503,7 @@ function showAuth(m){
   show('auth');
 }
 function msg(t,err){$('aMsg').textContent=t;$('aMsg').classList.toggle('err',!!err)}
-$('aLinks').onclick=e=>{const k=e.target.dataset?.k;if(!k)return;if(k==='guest'){LS.set('kk_seen','1');show('menu');renderMenu()}else if(k==='menu'){show('menu');renderMenu()}else showAuth(k)};
+$('aLinks').onclick=e=>{const k=e.target.dataset?.k;if(!k)return;if(k==='plus')return showPlus();if(k==='guest'){LS.set('kk_seen','1');show('menu');renderMenu()}else if(k==='menu'){show('menu');renderMenu()}else showAuth(k)};
 $('acct').onclick=()=>showAuth(user?'account':'in');
 $('aForm').onsubmit=async e=>{
   e.preventDefault();const email=$('aEmail').value.trim(),pass=$('aPass').value,name=$('aName').value.trim();
@@ -528,8 +544,38 @@ async function initAccounts(){
   if(!user&&ACTIVE)return enter('');
   $('acct').textContent=user?(user.user_metadata?.name||'Account'):'Sign in';
   if(user){schedulePush=()=>{clearTimeout(pushT);pushT=setTimeout(()=>push().catch(()=>{}),1500)};addEventListener('visibilitychange',()=>{if(document.hidden)push().catch(()=>{})})}
+  if(user&&PAY_ON){await loadPro();renderMenu();await afterPay()}
   if(recovering)showAuth('reset');
   else if(!user&&!LS.get('kk_seen')&&$('drill').classList.contains('hidden'))showAuth('welcome');
+}
+
+/* ---------- Ting Plus ---------- */
+let PRO=ACTIVE?LS.get('kk_pro_'+ACTIVE)==='1':false;
+const paidDeck=d=>PAID_DECKS.includes(d?.id);
+const paywalled=()=>PAY_ON&&!PRO;
+async function loadPro(){
+  if(!sb||!user)return PRO;
+  const {data,error}=await sb.from('entitlements').select('plan,status,current_period_end').eq('user_id',user.id).maybeSingle();
+  if(error)return PRO; // offline or not set up yet: keep the last known answer
+  PRO=!!data&&(data.plan==='lifetime'||data.plan==='owner'||(['active','trialing'].includes(data.status)&&(!data.current_period_end||new Date(data.current_period_end)>new Date())));
+  LS.set('kk_pro_'+user.id,PRO?'1':'0');return PRO;
+}
+function showPlus(note){
+  $('pTitle').textContent=PRO?`You have ${PAY.name}`:PAY.name;$('pMsg').textContent=note||'';
+  const q=u=>u+(u.includes('?')?'&':'?')+'client_reference_id='+encodeURIComponent(user.id)+'&prefilled_email='+encodeURIComponent(user.email||'');
+  if(PRO)$('pBody').innerHTML=PAY.portal?`<a class="alt" href="${PAY.portal}" target="_blank" rel="noopener">Manage subscription or receipts</a>`:'<p class="note">Everything is unlocked. Thank you!</p>';
+  else if(!user)$('pBody').innerHTML='<button type="button" id="pSign">Sign in or create an account first</button>';
+  else $('pBody').innerHTML=[PAY.month,PAY.once].filter(o=>o.url).map((o,i)=>`<a${i?' class="alt"':''} href="${q(o.url)}" target="_blank" rel="noopener">${o.label}</a>`).join('')||'<p class="note">Payments are not set up yet.</p>';
+  show('plus');
+}
+$('pBody').onclick=e=>{if(e.target.id==='pSign')showAuth('in')};
+$('pBack').onclick=()=>{show('menu');renderMenu()};
+async function afterPay(){ // the payment page sends people back with ?paid=1; access arrives a few seconds later
+  if(!/[?&]paid=1/.test(location.search))return;
+  history.replaceState(null,'',location.pathname);
+  showPlus('Payment received. Unlocking…');
+  for(let i=0;i<10&&!(await loadPro());i++)await new Promise(r=>setTimeout(r,2000));
+  showPlus(PRO?`${PAY.name} is unlocked on this account and every device you sign in on.`:'Your payment went through, but access has not arrived yet. Reopen Ting in a minute.');
 }
 
 renderMenu();
