@@ -274,7 +274,7 @@ function renderMenu(){
   const best=store.get('best',{});
   $('decks').innerHTML=lang.decks.map(d=>{const b=best[S.lang+':'+d.id];
     if(d.unlock&&!isOpen(d)){const pre=lang.decks.find(x=>x.id===d.unlock.deck),pb=best[S.lang+':'+d.unlock.deck];return`<button class="deck locked" disabled><span class="big">Locked</span><b>${d.title}</b><small>${d.desc}</small><em>Unlocks when you get ${d.unlock.acc}% right in a round of ${pre.title}${pb?` (your best: ${pb.acc}%)`:''}</em></button>`}
-    return`<button class="deck" data-d="${d.id}"><span class="big jp" dir="auto">${d.big}</span><b>${d.title}</b><small>${d.desc}</small><em>${b?`Best: ${b.acc}% · ${b.ms} ms avg`:'Not played yet'}</em></button>`}).join('');
+    return`<button class="deck" data-d="${d.id}"><span class="big jp" dir="auto">${d.big}</span><b>${d.title}</b><small>${d.desc}</small><em>${b?`Best: ${b.acc}% · ${b.ms} ms avg`:'Not played yet'}${(c=>c?` · ${c.due} due for review · ${c.fresh} new`:'')(counts(d))}</em></button>`}).join('');
   $('rate').value=S.rate;$('len').value=S.len;$('roma').checked=S.roma;$('rec').checked=S.rec!==false;
   const nr=Object.keys(REC[S.lang]||{}).length;$('recn').textContent=nr?`${nr} recorded items for ${lang.name}; everything else uses the device voice.`:`No recordings for ${lang.name} yet, so the device voice is used.`;
   loadVoices();
@@ -292,43 +292,73 @@ if(synth)synth.onvoiceschanged=loadVoices;
 /* ---------- question building ---------- */
 const pick=a=>a[Math.random()*a.length|0];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-function weights(){return store.get('w_'+S.lang+':'+deck.id,{})}
-function weightedPick(list,key){
-  const w=weights();const ws=list.map(x=>1+2*(w[key(x)]||0));let r=Math.random()*ws.reduce((a,b)=>a+b,0);
-  for(let i=0;i<list.length;i++)if((r-=ws[i])<0)return list[i];return list[0];
+/* ---------- spaced repetition (SM-2 style, tuned for speed drills) ----------
+   Each item keeps e (ease), i (interval in days), n (correct reviews in a row), l (lapses), d (due time).
+   Right and fast: ease +0.1. Right but slow: ease -0.05 and a shorter interval. Wrong: ease -0.2, due again in 10 minutes.
+   Intervals: 1 day, then 3–4 days, then previous interval × ease. A round asks due items first (most overdue first),
+   then up to NEW_PER_ROUND new items, then practises the items due soonest. */
+const NEW_PER_ROUND=10,FAST={choice:1500,phoneme:1500,meaning:2500,phrase:3500,number:4000},DAY=864e5;
+function srsKey(d){return 'srs_'+S.lang+':'+d.id}
+function srs(d){
+  let s=store.get(srsKey(d),null);
+  if(!s){s={};const w=store.get('w_'+S.lang+':'+d.id,{});for(const[k,v] of Object.entries(w))if(v>0)s[k]={e:2.3,i:0,n:0,l:1,d:0}}
+  return s;
+}
+function pool(d){
+  const out=new Map(),add=(key,mk)=>{if(!out.has(key))out.set(key,{key,mk})};
+  if(d.type==='choice')for(const g of d.groups)for(const x of g)add(x.t,()=>({say:x.t,ans:x.t,label:x,opts:[...g],key:x.t}));
+  if(d.type==='phrase')for(const g of d.groups)for(const x of g)add(x.t,()=>({say:x.t,ans:x.t,label:x,opts:[...g],key:x.t,mean:true}));
+  if(d.type==='meaning')for(const x of d.items)add(x.t,()=>({say:x.t,ans:x.t,label:x,opts:[x,...shuffle(d.items.filter(y=>y!==x)).slice(0,3)],key:x.t,mean:true}));
+  if(d.type==='phoneme')for(const x of d.items)add(x.r,()=>{const v=y=>y.c==='vowel';
+    const near=shuffle(d.items.filter(y=>y!==x&&y.c===x.c&&y.t!==x.t)).slice(0,3);
+    const fill=shuffle(d.items.filter(y=>y!==x&&v(y)===v(x)&&!near.includes(y)&&y.t!==x.t));
+    return{say:x.t,ans:x.r,label:x,opts:[x,...near,...fill].slice(0,4),key:x.r,ph:true}});
+  return[...out.values()];
+}
+function counts(d){
+  if(d.type==='number')return null;
+  const s=srs(d),now=Date.now(),P=pool(d);
+  return{due:P.filter(p=>s[p.key]&&s[p.key].d<=now).length,fresh:P.filter(p=>!s[p.key]).length,total:P.length};
+}
+function grade(key,ok,ms){
+  const s=srs(deck),now=Date.now(),had=!!s[key];
+  if(deck.type==='number'&&!had&&ok)return; // numbers only track ones you have missed
+  const c=s[key]||{e:2.5,i:0,n:0,l:0,d:0};
+  if(!ok){c.n=0;c.l++;c.e=Math.max(1.3,c.e-.2);c.i=0;c.d=now+10*60e3}
+  else if(!had||c.d<=now){ // only a due (or new) item moves forward; extra practice doesn't
+    const fast=ms<(FAST[deck.type]||2500);
+    c.e=Math.min(3,Math.max(1.3,c.e+(fast?.1:-.05)));
+    c.i=c.n===0?1:c.n===1?(fast?4:3):Math.max(c.i+1,Math.round(c.i*c.e*(fast?1:.85)));
+    c.n++;c.d=now+c.i*DAY;
+  }
+  s[key]=c;store.set(srsKey(deck),s);
 }
 function makeQ(){
-  if(deck.type==='choice'){
-    const g=weightedPick(deck.groups,g=>g.map(x=>x.t).join('/'));
-    const target=weightedPick(g,x=>x.t);
-    return{say:target.t,ans:target.t,label:target,opts:shuffle([...g]),key:target.t};
+  const s=srs(deck),now=Date.now(),recent=round.recent;
+  if(deck.type==='number'){
+    const lvl=Math.min(3,Math.floor(round.correct/8));const max=deck.max[lvl];
+    const due=Object.keys(s).filter(k=>s[k].d<=now&&+k<=max&&!recent.includes(k));
+    const recN=Object.keys(REC[S.lang]||{}).filter(k=>/^\d+$/.test(k)&&+k<=max);
+    const n=due.length?+pick(due):S.rec!==false&&recN.length>=10?+pick(recN):1+Math.floor(Math.random()*max);
+    return{say:String(n),ans:String(n),label:{t:n.toLocaleString(),r:''},key:String(n),num:true};
   }
-  if(deck.type==='phoneme'){
-    const target=weightedPick(deck.items,x=>x.r),v=x=>x.c==='vowel';
-    const near=shuffle(deck.items.filter(x=>x!==target&&x.c===target.c&&x.t!==target.t)).slice(0,3);
-    const fill=shuffle(deck.items.filter(x=>x!==target&&v(x)===v(target)&&!near.includes(x)&&x.t!==target.t));
-    return{say:target.t,ans:target.r,label:target,opts:[target,...near,...fill].slice(0,4),key:target.r,ph:true};
+  const P=pool(deck).filter(p=>!recent.includes(p.key));
+  const due=P.filter(p=>s[p.key]&&s[p.key].d<=now).sort((a,b)=>s[a.key].d-s[b.key].d);
+  let c;
+  if(due.length)c=pick(due.slice(0,3));
+  else{
+    const fresh=P.filter(p=>!s[p.key]);
+    if(fresh.length&&round.fresh<NEW_PER_ROUND){c=pick(fresh);round.fresh++}
+    else{const seen=P.filter(p=>s[p.key]).sort((a,b)=>s[a.key].d-s[b.key].d);c=pick((seen.length?seen:P).slice(0,5))}
   }
-  if(deck.type==='phrase'){
-    const g=weightedPick(deck.groups,g=>g.map(x=>x.t).join('/'));const target=weightedPick(g,x=>x.t);
-    return{say:target.t,ans:target.t,label:target,opts:[...g],key:target.t,mean:true};
-  }
-  if(deck.type==='meaning'){
-    const target=weightedPick(deck.items,x=>x.t);
-    const others=shuffle(deck.items.filter(x=>x!==target)).slice(0,3);
-    return{say:target.t,ans:target.t,label:target,opts:shuffle([target,...others]),key:target.t,mean:true};
-  }
-  const lvl=Math.min(3,Math.floor(round.correct/8));const max=deck.max[lvl];
-  const recN=Object.keys(REC[S.lang]||{}).filter(k=>/^\d+$/.test(k)&&+k<=max);
-  const n=S.rec!==false&&recN.length>=10?+pick(recN):1+Math.floor(Math.random()*max);
-  return{say:String(n),ans:String(n),label:{t:n.toLocaleString(),r:''},key:String(n),num:true};
+  return c.mk();
 }
 
 /* ---------- drill loop ---------- */
 function show(id){for(const x of['menu','drill','result','auth'])$(x).classList.toggle('hidden',x!==id);$('quit').classList.toggle('hidden',id!=='drill')}
 function start(id){
   deck=lang.decks.find(d=>d.id===id);
-  round={correct:0,tries:0,times:[],miss:{},queue:[],n:+S.len};
+  round={correct:0,tries:0,times:[],miss:{},queue:[],n:+S.len,recent:[],fresh:0};
   show('drill');
   $('sDeck').textContent=deck.title;
   $('keys').textContent=deck.type==='number'?'Type digits · Backspace fixes · Enter checks · Space replays':'1–4 answer · Space replays · Shift+Space slow · Enter continues';
@@ -342,6 +372,7 @@ function next(){
   // missed items come back after 2–4 questions
   const due=round.queue.findIndex(x=>x.at<=round.tries);
   Q=due>=0?round.queue.splice(due,1)[0].q:makeQ();
+  round.recent=[Q.key,...round.recent].slice(0,3);
   if(Q.opts)Q.opts=shuffle(Q.opts);
   if(Q.num){$('numin').value='';}
   else $('opts').innerHTML=Q.opts.map((o,i)=>`<button class="opt jp${Q.mean?' mean':''}" data-i="${i}" dir="auto"><kbd>${i+1}</kbd>${Q.mean?esc(o.m):esc(o.t)}${!Q.mean&&(S.roma||Q.ph)?`<small>${esc(o.r)}${o.m?' · '+esc(o.m):''}</small>`:''}</button>`).join('');
@@ -352,20 +383,17 @@ function answer(val){
   if(locked)return;
   const ok=val===Q.ans,ms=Math.round(performance.now()-t0);
   round.tries++;
-  const w=weights();
+  grade(Q.key,ok,ms);
   if(ok){
     locked=true;round.correct++;round.times.push(ms);
-    w[Q.key]=Math.max(0,(w[Q.key]||0)-1);
     beep(true);$('play').className='ok';mark(val);
     if(Q.num)$('reveal').textContent=Q.label.t;
-    store.set('w_'+S.lang+':'+deck.id,w);
     updStats();
     if(round.correct>=round.n)return setTimeout(finish,350);
     setTimeout(next,Q.num?450:300);
   }else{
     if(Q.num&&val.length<Q.ans.length&&Q.ans.startsWith(val))return; // still typing
     locked=true;
-    w[Q.key]=Math.min(5,(w[Q.key]||0)+2);store.set('w_'+S.lang+':'+deck.id,w);
     round.miss[Q.key]=(round.miss[Q.key]||0)+1;
     round.queue.push({q:Q,at:round.tries+2+(Math.random()*3|0)});
     beep(false);$('play').className='bad';mark(val);
