@@ -1,0 +1,28 @@
+{
+ "name": "Ting listening trainer",
+ "short_name": "Ting",
+ "description": "Fast listening drills for Japanese, Arabic and Icelandic.",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#22315e",
+ "theme_color": "#22315e",
+ "icons": [
+  {
+   "src": "icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ting listening trainer</title>
+<meta name="claude:search" content="A fast listening-comprehension drill for learning Japanese, Arabic and Icelandic. You hear a kana sound, a word or a number spoken aloud and tap or type what you heard, with instant right or wrong feedback and rounds that track accuracy and reaction time. Indigo and vermilion design built for phone and keyboard. Similar to tone and sound drill apps for language learners.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#22315e">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ting">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700&family=Noto+Sans+Arabic:wght@400;700&family=Schibsted+Grotesk:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1322);--ink:light-dark(#141a2b,#eef1f8);--soft:light-dark(#5d6475,#9aa3b8);--panel:light-dark(#eef1f7,#18203a);--ind:#22315e;--red:#e2412b;--ok:#1f8a5b;--line:light-dark(#d9dde7,#2a3557)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk","Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.jp{font-family:"Zen Kaku Gothic New","Noto Sans Arabic",system-ui,sans-serif}
+header{background:var(--ind);color:#fff}
+.wrap{max-width:820px;margin:0 auto;padding:0 16px}
+header .wrap{display:flex;align-items:center;gap:12px;min-height:64px}
+header h1{font-size:22px;margin:0;line-height:1.05;flex:1}
+header h1 span{color:#ffb3a6;font-weight:400;margin-left:8px}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--panel)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.hbtn{background:transparent;color:#fff;border:1px solid #ffffff55}
+.hero{background:var(--ind);color:#fff;padding:20px 0 34px}
+.hero p{margin:0 0 14px;max-width:60ch;color:#d5dbee}
+.hero h2{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:4px 0 12px}
+.decks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin-top:-22px}
+.deck{display:block;text-align:left;padding:16px;min-height:120px;background:var(--bg);border:2px solid var(--line);border-radius:16px;box-shadow:0 6px 20px #0000001a}
+.deck:hover{border-color:var(--red)}
+.deck b{display:block;font-size:19px}
+.deck .big{font-size:clamp(20px,5vw,30px);overflow-wrap:anywhere;line-height:1.1;color:var(--red);display:block;margin-bottom:6px}
+.deck small{color:var(--soft);display:block;margin-top:4px;font-size:14px}
+.deck em{font-style:normal;font-size:13px;color:var(--soft);display:block;margin-top:8px}
+section{padding:22px 0}
+h3{font-size:18px;margin:0 0 10px}
+.row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+label{display:flex;gap:8px;align-items:center;font-size:15px}
+select,input[type=number]{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px;font-size:16px}
+option{color:var(--ink);background:var(--bg)}
+.note{font-size:14px;color:var(--soft)}
+.warn{background:#e2412b22;border-left:4px solid var(--red);padding:10px 12px;border-radius:8px;font-size:15px}
+.hidden{display:none!important}
+/* drill */
+#drill{max-width:820px;margin:0 auto;padding:12px 16px 24px}
+.bar{height:8px;border-radius:8px;background:var(--panel);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--red);width:0;transition:width .2s}
+.stats{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--soft);margin:8px 0 4px;flex-wrap:wrap}
+.stage{display:grid;place-items:center;min-height:min(38vh,300px);position:relative}
+#play{width:min(52vw,210px);aspect-ratio:1;border-radius:50%;background:var(--ind);color:#fff;font-size:15px;display:grid;place-items:center;transition:transform .12s,background .15s;box-shadow:0 10px 30px #22315e55}
+#play svg{width:42%;height:42%}
+#play.ok{background:var(--ok)}#play.bad{background:var(--red)}
+#play.talk{transform:scale(1.05)}
+#reveal{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:18px;min-height:28px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.opt{min-height:84px;font-size:26px;border:2px solid var(--line);background:var(--bg);border-radius:16px;position:relative;padding:8px}
+.opt small{display:block;font-size:14px;color:var(--soft)}
+.opt kbd{position:absolute;top:6px;left:10px;font-size:12px;color:var(--soft);font-family:inherit}
+.opt.ok{border-color:var(--ok);background:#1f8a5b22}.opt.bad{border-color:var(--red);background:#e2412b22}
+.opt.mean{font-size:19px}
+#numwrap{display:grid;gap:10px}
+#numin{font-size:34px;text-align:center;letter-spacing:.08em;min-height:64px;border-radius:14px;border:2px solid var(--line);background:var(--bg);padding:6px;width:100%}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pad button{min-height:56px;font-size:24px}
+.pad .go{background:var(--ind);color:#fff}
+.tools{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.tools button{font-size:14px}
+.keys{text-align:center;font-size:13px;color:var(--soft);margin-top:10px}
+/* results */
+#result{max-width:820px;margin:0 auto;padding:20px 16px}
+.big3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.big3 div{background:var(--panel);border-radius:14px;padding:14px}
+.big3 b{display:block;font-size:clamp(26px,7vw,40px);line-height:1.1}
+.big3 span{font-size:14px;color:var(--soft)}
+.miss{display:grid;gap:6px}
+.miss div{display:flex;gap:10px;align-items:center}
+.miss .w{width:7em;font-size:18px}
+.miss .b{height:10px;background:var(--red);border-radius:6px}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.cta .p{background:var(--red);color:#fff;font-weight:700}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Ting <span>listening trainer</span></h1><button class="hbtn hidden" id="quit">End round</button></div></header>
+
+<main id="menu">
+  <div class="hero"><div class="wrap">
+    <h2>Hear it. Tap it. Next.</h2>
+    <p>Short, fast rounds that train your ear to tell similar sounds apart. Audio plays the moment a question appears; right answers move on instantly, misses come back later in the round.</p>
+    <label style="color:#fff">Language <select id="lang"></select></label>
+  </div></div>
+  <div class="wrap">
+    <div class="decks" id="decks"></div>
+    <div id="novoice" class="warn hidden" style="margin-top:16px"></div>
+    <section>
+      <h3>Settings</h3>
+      <div class="row">
+        <label>Voice <select id="voice"></select></label>
+        <label>Speed <select id="rate"><option value="0.7">Slow</option><option value="0.9">Relaxed</option><option value="1" selected>Normal</option><option value="1.2">Fast</option><option value="1.4">Native-fast</option></select></label>
+        <label>Round <select id="len"><option>20</option><option selected>30</option><option>50</option></select> correct</label>
+        <label><input type="checkbox" id="roma" checked style="width:20px;height:20px"> Show romanization</label>
+        <label><input type="checkbox" id="rec" checked style="width:20px;height:20px"> Use native speaker recordings</label>
+        <span class="note" id="recn"></span>
+      </div>
+      <p class="note">Items with a native speaker recording play that recording. Everything else uses your device's built-in voice, which sounds different on each phone or computer. Keys: 1–4 answer, Space replays, Shift+Space replays slowly, Enter continues after a miss.</p>
+    </section>
+  </div>
+</main>
+
+<div id="drill" class="hidden">
+  <div class="bar"><i id="prog"></i></div>
+  <div class="stats"><span id="sDeck"></span><span id="sAcc"></span><span id="sTime"></span></div>
+  <div class="stage">
+    <button id="play" aria-label="Play sound again"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg></button>
+    <div id="reveal" class="jp" dir="auto"></div>
+  </div>
+  <div class="opts" id="opts"></div>
+  <div id="numwrap" class="hidden">
+    <input id="numin" inputmode="none" autocomplete="off" aria-label="Number you heard" readonly>
+    <div class="pad" id="pad"></div>
+  </div>
+  <div class="tools">
+    <button id="slow">Slow replay</button>
+    <button id="skip">I don't know</button>
+    <button id="next" class="hidden" style="background:var(--ind);color:#fff">Continue</button>
+  </div>
+  <div class="keys" id="keys"></div>
+</div>
+
+<div id="result" class="hidden">
+  <h2 style="font-size:36px;line-height:1.05;margin:0" id="rTitle"></h2>
+  <div class="big3" id="rBig"></div>
+  <h3 id="rMissH">Missed this round</h3>
+  <div class="miss" id="rMiss"></div>
+  <div class="cta"><button class="p" id="again">Go again</button><button id="home">All drills</button></div>
+</div>
+
+<script>
+{
+/* ---------- content: add languages here ---------- */
+const T=s=>s.split('|').map(x=>{const[t,r,m]=x.split(':');return{t,r,m}}),P=s=>s.split('|').map(x=>{const[t,m]=x.split(':');return{t,m}});
+const Ph=s=>s.split('|').map(x=>{const[t,r,c]=x.split(':');return{t,r,c}});
+const R=(s)=>s.split(' ').map(p=>{const[k,r]=p.split(':');return{t:k,r}});
+const LANGS={
+ ja:{name:'Japanese',code:'ja-JP',decks:[
+  {id:'phon',title:'Single sounds',big:'あ か さ',desc:'Start here: every basic sound of the language, one at a time. Consonants are said with a.',type:'phoneme',
+   items:Ph(`あ:/a/:vowel|い:/i/:vowel|う:/u/:vowel|え:/e/:vowel|お:/o/:vowel|か:/k/:stop|が:/g/:stop|た:/t/:stop|だ:/d/:stop|ば:/b/:stop|ぱ:/p/:stop|さ:/s/:hiss|ざ:/z/:hiss|は:/h/:hiss|な:/n/:nasal|ま:/m/:nasal|ん:/N/:nasal|や:/y/:glide|わ:/w/:glide|ら:/r/:glide`)},
+  {id:'kana',unlock:{deck:'phon',acc:85},title:'Sound-alike kana',big:'つ す ず',desc:'Single sounds that English ears blur together.',type:'choice',
+   groups:[R('す:su つ:tsu ず:zu しゅ:shu'),R('し:shi ち:chi ひ:hi き:ki'),R('ら:ra な:na だ:da わ:wa'),R('ふ:fu ほ:ho う:u ぶ:bu'),R('ん:n む:mu ぬ:nu に:ni'),R('じ:ji ぎ:gi ち:chi り:ri'),R('しゃ:sha ちゃ:cha じゃ:ja さ:sa'),R('きょ:kyo こ:ko ちょ:cho ひょ:hyo'),R('りょ:ryo ろ:ro よ:yo にょ:nyo'),R('ぱ:pa ば:ba は:ha ま:ma'),R('て:te で:de せ:se け:ke'),R('お:o ろ:ro ぼ:bo の:no'),R('る:ru ぬ:nu ゆ:yu ぐ:gu'),R('りゅ:ryu ゆ:yu る:ru りゅう:ryū')]},
+  {id:'pairs',unlock:{deck:'kana',acc:85},title:'Long, short and small っ',big:'きて · きって',desc:'Minimal pairs where one held sound changes the word.',type:'choice',
+   groups:[['おばさん:obasan:aunt','おばあさん:obāsan:grandmother'],['おじさん:ojisan:uncle','おじいさん:ojīsan:grandfather'],['きて:kite:come','きって:kitte:stamp'],['いえ:ie:house','いいえ:iie:no'],['ゆき:yuki:snow','ゆうき:yūki:courage'],['びょういん:byōin:hospital','びよういん:biyōin:beauty salon'],['しゅじん:shujin:husband','しゅうじん:shūjin:prisoner'],['ここ:koko:here','こうこう:kōkō:high school'],['とる:toru:take','とおる:tōru:pass through'],['さか:saka:slope','さっか:sakka:author'],['かこ:kako:the past','かっこ:kakko:brackets'],['おと:oto:sound','おっと:otto:husband'],['いた:ita:was there','いった:itta:went'],['まくら:makura:pillow','まっくら:makkura:pitch dark'],['へや:heya:room','へいや:heiya:plain'],['せかい:sekai:world','せいかい:seikai:correct answer'],['きょう:kyō:today','きよう:kiyō:skillful'],['りょう:ryō:dormitory','りよう:riyō:use'],['ひょう:hyō:chart','ひよう:hiyō:cost'],['じゅう:jū:ten','じゆう:jiyū:freedom'],['かた:kata:shoulder','かった:katta:bought'],['よやく:yoyaku:booking','ようやく:yōyaku:at last'],['ちず:chizu:map','ちいず:chīzu:cheese (as heard)']].map(g=>g.map(s=>{const[t,r,m]=s.split(':');return{t,r,m}}))},
+  {id:'num',unlock:{deck:'pairs',acc:85},title:'Numbers',big:'3,456',desc:'Hear a number, type it. Correct answers go through the instant the last digit lands.',type:'number',max:[99,999,9999,99999]},
+  {id:'words',unlock:{deck:'num',acc:85},title:'Everyday words',big:'みず → water',desc:'Hear a common word, pick its meaning.',type:'meaning',
+   items:T('みず:mizu:water|たべる:taberu:eat|のむ:nomu:drink|いく:iku:go|くる:kuru:come|みる:miru:see|きく:kiku:listen|はなす:hanasu:speak|よむ:yomu:read|かく:kaku:write|かう:kau:buy|ねる:neru:sleep|おきる:okiru:wake up|あさ:asa:morning|ひる:hiru:noon|よる:yoru:night|きのう:kinō:yesterday|あした:ashita:tomorrow|いま:ima:now|えき:eki:station|みせ:mise:shop|がっこう:gakkō:school|かいしゃ:kaisha:company|いえ:ie:house|でんしゃ:densha:train|くるま:kuruma:car|ともだち:tomodachi:friend|せんせい:sensei:teacher|ほん:hon:book|おかね:okane:money|てがみ:tegami:letter|しごと:shigoto:work|やすみ:yasumi:day off|あめ:ame:rain|てんき:tenki:weather|さむい:samui:cold (weather)|あつい:atsui:hot|たかい:takai:expensive|やすい:yasui:cheap|おおきい:ōkii:big|ちいさい:chiisai:small|あたらしい:atarashii:new|ふるい:furui:old|おいしい:oishii:tasty|むずかしい:muzukashii:difficult|やさしい:yasashii:kind|はやい:hayai:fast|おそい:osoi:slow|みぎ:migi:right|ひだり:hidari:left|うえ:ue:above|した:shita:below|なか:naka:inside|そと:soto:outside|ごはん:gohan:meal|さかな:sakana:fish|にく:niku:meat|やさい:yasai:vegetables|くすり:kusuri:medicine|びょういん:byōin:hospital|でんわ:denwa:phone|なまえ:namae:name|じかん:jikan:time')},
+  {id:'phrases',title:'Short phrases',big:'みずをください',desc:'Two to four word phrases. Options sound alike, so listen to every word.',type:'phrase',unlock:{deck:'words',acc:85},
+   groups:['みずをのむ:drink water|みずをください:water, please|みずがない:there is no water|おちゃをのむ:drink tea','えきにいく:go to the station|えきからくる:come from the station|みせにいく:go to the shop|えきはどこですか:where is the station?','あしたいきます:I will go tomorrow|きのういきました:I went yesterday|あしたきます:I will come tomorrow|きょういきません:I will not go today','これはいくらですか:how much is this?|それはなんですか:what is that?|これをください:this one, please|あれはだれですか:who is that?','あさごはんをたべる:eat breakfast|ばんごはんをつくる:make dinner|ひるごはんをたべた:ate lunch|ごはんをたべない:not eat a meal','でんしゃにのる:get on the train|でんしゃをおりる:get off the train|くるまにのる:ride in a car|でんしゃがおくれた:the train was late','ほんをよむ:read a book|ほんをかう:buy a book|てがみをかく:write a letter|しんぶんをよむ:read the newspaper','ちょっとまってください:please wait a moment|もういちどおねがいします:once more, please|ゆっくりはなしてください:please speak slowly|すこしわかります:I understand a little','きょうはさむいです:it is cold today|きょうはあついです:it is hot today|あしたはあめです:it will rain tomorrow|きのうはさむかった:it was cold yesterday','ともだちにあう:meet a friend|ともだちとはなす:talk with a friend|せんせいにきく:ask the teacher|ともだちにでんわする:call a friend'].map(g=>g.split('|').map(s=>{const[t,m]=s.split(':');return{t,m}}))},
+  {id:'sentences',title:'Simple sentences',big:'でんしゃはなんじにきますか',desc:'Short, complete everyday sentences. Choices differ by one detail: who, when, or what.',type:'phrase',unlock:{deck:'phrases',acc:85},
+   groups:['わたしはまいあさコーヒーをのみます:I drink coffee every morning|わたしはまいばんおちゃをのみます:I drink tea every night|わたしはきのうコーヒーをのみました:I drank coffee yesterday|わたしはコーヒーをのみません:I do not drink coffee','えきはここからとおいですか:Is the station far from here?|えきはここからちかいです:The station is close to here|びょういんはここからとおいです:The hospital is far from here|えきまであるいてじゅっぷんです:It is a ten-minute walk to the station','あしたともだちとえいがをみます:Tomorrow I will see a movie with a friend|きのうともだちとえいがをみました:Yesterday I saw a movie with a friend|あしたひとりでえいがをみます:Tomorrow I will see a movie alone|あしたともだちとごはんをたべます:Tomorrow I will eat with a friend','このりんごはいくらですか:How much is this apple?|このりんごはとてもおいしいです:This apple is very tasty|あのりんごはたかいです:That apple over there is expensive|りんごをみっつください:Three apples, please','でんしゃはなんじにきますか:What time does the train come?|でんしゃはさんじにきます:The train comes at three|バスはなんじにでますか:What time does the bus leave?|でんしゃはじゅっぷんおくれました:The train was ten minutes late','にほんごがすこしわかります:I understand a little Japanese|にほんごがぜんぜんわかりません:I do not understand Japanese at all|えいごがすこしはなせます:I can speak a little English|にほんごをべんきょうしています:I am studying Japanese','きょうはあめがふっています:It is raining today|あしたはゆきがふるでしょう:It will probably snow tomorrow|きのうはあめがふりました:It rained yesterday|きょうはいいてんきですね:Nice weather today, right?','トイレはどこですか:Where is the restroom?|トイレはあそこです:The restroom is over there|でぐちはどこですか:Where is the exit?|いりぐちはあちらです:The entrance is that way','しゅうまつはなにをしますか:What will you do this weekend?|しゅうまつはいえでやすみます:I will rest at home this weekend|しゅうまつにかいものにいきました:I went shopping on the weekend|まいしゅうテニスをします:I play tennis every week','わたしのあねはせんせいです:My older sister is a teacher|わたしのあにはいしゃです:My older brother is a doctor|ともだちのあねはせんせいです:The older sister of my friend is a teacher|わたしのはははかいしゃいんです:My mother is an office worker'].map(g=>g.split('|').map(s=>{const[t,m]=s.split(':');return{t,m}}))}
+ ]},
+ /* Arabic dialects: add e.g. 'ar-EG':{name:'Arabic · Egyptian',code:'ar-EG',decks:[...]} with the same deck ids. */
+ ar:{name:'Arabic · Modern Standard',code:'ar-SA',decks:[
+  {id:'phon',title:'Single sounds',big:'ب ت ث',desc:'Start here: every basic sound of the language, one at a time. Consonants are said with a long a.',type:'phoneme',
+   items:Ph(`با:/ā/:vowel|بي:/ī/:vowel|بو:/ū/:vowel|آ:/ʾ/ hamza:throat|عا:/ʿ/ ʿayn:throat|حا:/ḥ/:throat|ها:/h/:throat|خا:/kh/:throat|غا:/gh/:throat|قا:/q/:back|كا:/k/:back|سا:/s/:hiss|صا:/ṣ/:hiss|زا:/z/:hiss|شا:/sh/:hiss|ثا:/th/:dental|ذا:/dh/:dental|ظا:/ẓ/:dental|تا:/t/:stop|طا:/ṭ/:stop|دا:/d/:stop|ضا:/ḍ/:stop|با:/b/:lip|فا:/f/:lip|ما:/m/:lip|وا:/w/:lip|نا:/n/:tongue|لا:/l/:tongue|را:/r/:tongue|يا:/y/:tongue|جا:/j/:tongue`)},
+  {id:'kana',unlock:{deck:'phon',acc:85},title:'Sound-alike letters',big:'ح ه خ',desc:'Consonants that English ears blur together, each said with a long a or u.',type:'choice',
+   groups:[`حا:ḥā|ها:hā|خا:khā|عا:ʿā`,`عا:ʿā|آ:ʾā|غا:ghā|حا:ḥā`,`قا:qā|كا:kā|غا:ghā|خا:khā`,`صا:ṣā|سا:sā|ثا:thā|زا:zā`,`طا:ṭā|تا:tā|ضا:ḍā|دا:dā`,`ظا:ẓā|ذا:dhā|زا:zā|ثا:thā`,`ضا:ḍā|دا:dā|ذا:dhā|ظا:ẓā`,`صو:ṣū|سو:sū|ثو:thū|شو:shū`,`قو:qū|كو:kū|غو:ghū|خو:khū`,`طو:ṭū|تو:tū|ضو:ḍū|دو:dū`,`را:rā|غا:ghā|لا:lā|وا:wā`,`جا:jā|شا:shā|زا:zā|يا:yā`].map(T)},
+  {id:'pairs',unlock:{deck:'kana',acc:85},title:'Long, short and doubled sounds',big:'جَمَل · جَميل',desc:'Minimal pairs where a long vowel or a doubled consonant changes the word.',type:'choice',
+   groups:[`كَتَبَ:kataba:he wrote|كاتِب:kātib:writer`,`جَمَل:jamal:camel|جَميل:jamīl:beautiful`,`عِلْم:ʿilm:knowledge|عالِم:ʿālim:scientist`,`دَرَسَ:darasa:he studied|دَرَّسَ:darrasa:he taught`,`كَسَرَ:kasara:he broke|كَسَّرَ:kassara:he smashed`,`حَمام:ḥamām:pigeons|حَمّام:ḥammām:bathroom`,`مَلِك:malik:king|مالِك:mālik:owner`,`قَتَلَ:qatala:he killed|قاتَلَ:qātala:he fought`,`نَزَلَ:nazala:he went down|نَزَّلَ:nazzala:he brought down`,`عَلِمَ:ʿalima:he knew|عَلَّمَ:ʿallama:he taught`,`ذَهَب:dhahab:gold|ذَهاب:dhahāb:going`,`قَرَأَ:qaraʾa:he read|قارِئ:qāriʾ:reader`,`سَمَك:samak:fish|سَمّاك:sammāk:fishmonger`,`سَكَن:sakan:housing|سُكّان:sukkān:residents`,`شَرِبَ:shariba:he drank|شارِب:shārib:moustache`,`عَمَل:ʿamal:work|عُمّال:ʿummāl:workers`].map(T)},
+  {id:'num',unlock:{deck:'pairs',acc:85},title:'Numbers',big:'3,456',desc:'Hear a number, type it. Correct answers go through the instant the last digit lands.',type:'number',max:[99,999,9999,99999]},
+  {id:'words',unlock:{deck:'num',acc:85},title:'Everyday words',big:'ماء → water',desc:'Hear a common word, pick its meaning.',type:'meaning',
+   items:T(`ماء:māʾ:water|يأكُل:yaʾkul:eat|يشرَب:yashrab:drink|يذهَب:yadhhab:go|يأتي:yaʾtī:come|يرى:yarā:see|يستمِع:yastamiʿ:listen|يتكلَّم:yatakallam:speak|يقرَأ:yaqraʾ:read|يكتُب:yaktub:write|يشتري:yashtarī:buy|ينام:yanām:sleep|يستيقِظ:yastayqiẓ:wake up|صَباح:ṣabāḥ:morning|ظُهر:ẓuhr:noon|لَيل:layl:night|أمس:ams:yesterday|غداً:ghadan:tomorrow|الآن:al-ān:now|مَحَطّة:maḥaṭṭa:station|مَتجَر:matjar:shop|مَدرَسة:madrasa:school|شَرِكة:sharika:company|بَيت:bayt:house|قِطار:qiṭār:train|سَيّارة:sayyāra:car|صَديق:ṣadīq:friend|مُعَلِّم:muʿallim:teacher|كِتاب:kitāb:book|مال:māl:money|رِسالة:risāla:letter|عَمَل:ʿamal:work|عُطلة:ʿuṭla:day off|مَطَر:maṭar:rain|طَقس:ṭaqs:weather|بارِد:bārid:cold (weather)|حارّ:ḥārr:hot|غالي:ghālī:expensive|رَخيص:rakhīṣ:cheap|كَبير:kabīr:big|صَغير:ṣaghīr:small|جَديد:jadīd:new|قَديم:qadīm:old|لَذيذ:ladhīdh:tasty|صَعب:ṣaʿb:difficult|لَطيف:laṭīf:kind|سَريع:sarīʿ:fast|بَطيء:baṭīʾ:slow|يَمين:yamīn:right|يَسار:yasār:left|فَوق:fawq:above|تَحت:taḥt:below|داخِل:dākhil:inside|خارِج:khārij:outside|وَجبة:wajba:meal|سَمَك:samak:fish|لَحم:laḥm:meat|خُضار:khuḍār:vegetables|دَواء:dawāʾ:medicine|مُستَشفى:mustashfā:hospital|هاتِف:hātif:phone|اسم:ism:name|وَقت:waqt:time`)},
+  {id:'phrases',title:'Short phrases',big:'الماء من فضلك',desc:'Two to four word phrases. Options sound alike, so listen to every word.',type:'phrase',unlock:{deck:'words',acc:85},
+   groups:[`أشرب الماء:drink water|الماء من فضلك:water, please|لا يوجد ماء:there is no water|أشرب الشاي:drink tea`,`أذهب إلى المحطة:go to the station|آتي من المحطة:come from the station|أذهب إلى المتجر:go to the shop|أين المحطة؟:where is the station?`,`سأذهب غداً:I will go tomorrow|ذهبتُ أمس:I went yesterday|سآتي غداً:I will come tomorrow|لن أذهب اليوم:I will not go today`,`بكم هذا؟:how much is this?|ما ذلك؟:what is that?|هذا من فضلك:this one, please|من ذلك؟:who is that?`,`آكل الفطور:eat breakfast|أطبخ العشاء:make dinner|أكلتُ الغداء:ate lunch|لا آكل:not eat a meal`,`أركب القطار:get on the train|أنزل من القطار:get off the train|أركب السيارة:ride in a car|تأخّر القطار:the train was late`,`أقرأ كتاباً:read a book|أشتري كتاباً:buy a book|أكتب رسالة:write a letter|أقرأ الجريدة:read the newspaper`,`انتظر قليلاً من فضلك:please wait a moment|مرة أخرى من فضلك:once more, please|تكلّم ببطء من فضلك:please speak slowly|أفهم قليلاً:I understand a little`,`الجو بارد اليوم:it is cold today|الجو حار اليوم:it is hot today|ستمطر غداً:it will rain tomorrow|كان الجو بارداً أمس:it was cold yesterday`,`أقابل صديقاً:meet a friend|أتكلّم مع صديق:talk with a friend|أسأل المعلّم:ask the teacher|أتّصل بصديق:call a friend`].map(P)},
+  {id:'sentences',title:'Simple sentences',big:'متى يصل القطار؟',desc:'Short, complete everyday sentences. Choices differ by one detail: who, when, or what.',type:'phrase',unlock:{deck:'phrases',acc:85},
+   groups:[`أشرب القهوة كل صباح:I drink coffee every morning|أشرب الشاي كل ليلة:I drink tea every night|شربتُ القهوة أمس:I drank coffee yesterday|لا أشرب القهوة:I do not drink coffee`,`هل المحطة بعيدة من هنا؟:Is the station far from here?|المحطة قريبة من هنا:The station is close to here|المستشفى بعيد من هنا:The hospital is far from here|المحطة على بُعد عشر دقائق مشياً:It is a ten-minute walk to the station`,`غداً سأشاهد فيلماً مع صديقي:Tomorrow I will see a movie with a friend|أمس شاهدتُ فيلماً مع صديقي:Yesterday I saw a movie with a friend|غداً سأشاهد فيلماً وحدي:Tomorrow I will see a movie alone|غداً سآكل مع صديقي:Tomorrow I will eat with a friend`,`بكم هذه التفاحة؟:How much is this apple?|هذه التفاحة لذيذة جداً:This apple is very tasty|تلك التفاحة غالية:That apple over there is expensive|ثلاث تفاحات من فضلك:Three apples, please`,`متى يصل القطار؟:What time does the train come?|يصل القطار في الساعة الثالثة:The train comes at three|متى تغادر الحافلة؟:What time does the bus leave?|تأخّر القطار عشر دقائق:The train was ten minutes late`,`أفهم العربية قليلاً:I understand a little Arabic|لا أفهم العربية أبداً:I do not understand Arabic at all|أتكلّم الإنجليزية قليلاً:I can speak a little English|أدرس اللغة العربية:I am studying Arabic`,`السماء تمطر اليوم:It is raining today|ربما تثلج غداً:It will probably snow tomorrow|أمطرت أمس:It rained yesterday|الطقس جميل اليوم، أليس كذلك؟:Nice weather today, right?`,`أين الحمّام؟:Where is the restroom?|الحمّام هناك:The restroom is over there|أين المخرج؟:Where is the exit?|المدخل من هنا:The entrance is this way`,`ماذا ستفعل في عطلة نهاية الأسبوع؟:What will you do this weekend?|سأرتاح في البيت في عطلة نهاية الأسبوع:I will rest at home this weekend|ذهبتُ للتسوّق في عطلة نهاية الأسبوع:I went shopping on the weekend|ألعب التنس كل أسبوع:I play tennis every week`,`أختي الكبرى معلّمة:My older sister is a teacher|أخي الكبير طبيب:My older brother is a doctor|أخت صديقي الكبرى معلّمة:The older sister of my friend is a teacher|أمّي موظّفة:My mother is an office worker`].map(P)}
+ ]},
+ is:{name:'Icelandic',code:'is-IS',decks:[
+  {id:'phon',title:'Single sounds',big:'þ ð æ',desc:'Start here: every basic sound of the language, one at a time. Vowels are said after m, consonants before a.',type:'phoneme',
+   items:Ph(`ma:/a/:vowel|me:/ɛ/ e:vowel|mi:/ɪ/ i, y:vowel|mo:/ɔ/ o:vowel|mu:/ʏ/ u:vowel|mö:/œ/ ö:vowel|má:/au/ á:vowel|mé:/jɛ/ é:vowel|mí:/i/ í, ý:vowel|mó:/ou/ ó:vowel|mú:/u/ ú:vowel|mæ:/ai/ æ:vowel|mau:/øy/ au:vowel|mei:/ei/ ei, ey:vowel|pa:/pʰ/ p:stop|ba:/p/ b:stop|ta:/tʰ/ t:stop|da:/t/ d:stop|ka:/kʰ/ k:stop|ga:/k/ g:stop|fa:/f/:fric|va:/v/:fric|þa:/θ/ þ:fric|aða:/ð/ ð:fric|sa:/s/:fric|ha:/h/:fric|ja:/j/:son|la:/l/:son|ma:/m/:son|na:/n/:son|ra:/r/:son|hla:/l̥/ hl:son|hna:/n̥/ hn:son|hra:/r̥/ hr:son`)},
+  {id:'kana',title:'Sound-alike sounds',big:'á æ au',desc:'Vowels and consonants that English ears blur together.',type:'choice',unlock:{deck:'phon',acc:85},
+   groups:[`ti:ti [ɪ]|tí:tí [i]|tu:tu [ʏ]|tú:tú [u]`,`ma:ma [a]|má:má [au]|mæ:mæ [ai]|mau:mau [øy]`,`lo:lo [ɔ]|ló:ló [ou]|lö:lö [œ]|lu:lu [ʏ]`,`be:be [ɛ]|bé:bé [jɛ]|bei:bei [ei]|bæ:bæ [ai]`,`þa:þa [θ]|fa:fa [f]|ha:ha [h]|sa:sa [s]`,`pa:pa [pʰ]|ba:ba [p]|fa:fa [f]|va:va [v]`,`ta:ta [tʰ]|da:da [t]|þa:þa [θ]|sa:sa [s]`,`ka:ka [kʰ]|ga:ga [k]|ha:ha [h]|ja:ja [j]`,`la:la [l]|hla:hla [l̥]|ra:ra [r]|hra:hra [r̥]`,`na:na [n]|hna:hna [n̥]|ma:ma [m]|hla:hla [l̥]`,`aða:aða [ð]|aþa:aþa [θ]|ava:ava [v]|ada:ada [t]`,`hve:hve [kʰv]|kve:kve [kʰv]|fe:fe [f]|ve:ve [v]`].map(T)},
+  {id:'pairs',title:'Long, short and doubled sounds',big:'koma · komma',desc:'Pairs where a doubled consonant or an accent mark changes the word.',type:'choice',unlock:{deck:'kana',acc:85},
+   groups:[`kala:kala:get frostbite|kalla:kalla:call`,`fín:fín:fine|finn:finn:I find`,`man:man:I remember|mann:mann:man (object)`,`vín:vín:wine|vinn:vinn:I work`,`koma:koma:come|komma:komma:comma`,`fela:fela:hide|fella:fella:knock down`,`tak:tak:grip|takk:takk:thanks`,`lak:lak:bedsheet|lakk:lakk:varnish`,`sæti:sæti:seat|sætti:sætti:settlement`,`ber:ber:berry|berr:berr:naked`,`lín:lín:linen|linn:linn:soft`].map(T)},
+  {id:'num',title:'Numbers',big:'3.456',desc:'Hear a number, type it. Correct answers go through the instant the last digit lands.',type:'number',max:[99,999,9999,99999],unlock:{deck:'pairs',acc:85}},
+  {id:'words',title:'Everyday words',big:'vatn → water',desc:'Hear a common word, pick its meaning.',type:'meaning',unlock:{deck:'num',acc:85},
+   items:T(`vatn:vatn:water|borða:borða:eat|drekka:drekka:drink|fara:fara:go|koma:koma:come|sjá:sjá:see|hlusta:hlusta:listen|tala:tala:speak|lesa:lesa:read|skrifa:skrifa:write|kaupa:kaupa:buy|sofa:sofa:sleep|vakna:vakna:wake up|morgunn:morgunn:morning|hádegi:hádegi:noon|nótt:nótt:night|í gær:í gær:yesterday|á morgun:á morgun:tomorrow|núna:núna:now|stöð:stöð:station|búð:búð:shop|skóli:skóli:school|fyrirtæki:fyrirtæki:company|hús:hús:house|lest:lest:train|bíll:bíll:car|vinur:vinur:friend|kennari:kennari:teacher|bók:bók:book|peningar:peningar:money|bréf:bréf:letter|vinna:vinna:work|frídagur:frídagur:day off|rigning:rigning:rain|veður:veður:weather|kalt:kalt:cold (weather)|heitt:heitt:hot|dýrt:dýrt:expensive|ódýrt:ódýrt:cheap|stór:stór:big|lítill:lítill:small|nýr:nýr:new|gamall:gamall:old|bragðgóður:bragðgóður:tasty|erfiður:erfiður:difficult|góður:góður:kind|fljótur:fljótur:fast|hægur:hægur:slow|hægri:hægri:right|vinstri:vinstri:left|uppi:uppi:above|niðri:niðri:below|inni:inni:inside|úti:úti:outside|máltíð:máltíð:meal|fiskur:fiskur:fish|kjöt:kjöt:meat|grænmeti:grænmeti:vegetables|lyf:lyf:medicine|sjúkrahús:sjúkrahús:hospital|sími:sími:phone|nafn:nafn:name|tími:tími:time`)},
+  {id:'phrases',title:'Short phrases',big:'vatn, takk',desc:'Two to four word phrases. Options sound alike, so listen to every word.',type:'phrase',unlock:{deck:'words',acc:85},
+   groups:[`drekka vatn:drink water|vatn, takk:water, please|ekkert vatn:no water|drekka te:drink tea`,`fara á stöðina:go to the station|koma frá stöðinni:come from the station|fara í búðina:go to the shop|hvar er stöðin?:where is the station?`,`ég fer á morgun:I will go tomorrow|ég fór í gær:I went yesterday|ég kem á morgun:I will come tomorrow|ég fer ekki:I will not go`,`hvað kostar þetta?:how much is this?|hvað er það?:what is that?|þetta, takk:this one, please|hver er þetta?:who is that?`,`borða morgunmat:eat breakfast|elda kvöldmat:make dinner|borðaði hádegismat:ate lunch|borða ekki:not eat`,`fara í lestina:get on the train|fara úr lestinni:get off the train|keyra bíl:drive a car|lestin var sein:the train was late`,`lesa bók:read a book|kaupa bók:buy a book|skrifa bréf:write a letter|lesa blaðið:read the newspaper`,`augnablik, takk:please wait a moment|aftur, takk:once more, please|talaðu hægar:please speak slowly|ég skil smá:I understand a little`,`kalt í dag:it is cold today|heitt í dag:it is hot today|rigning á morgun:rain tomorrow|kalt í gær:it was cold yesterday`,`hitta vin:meet a friend|tala við vin:talk with a friend|spyrja kennarann:ask the teacher|hringja í vin:call a friend`].map(P)},
+  {id:'sentences',title:'Simple sentences',big:'Hvenær kemur lestin?',desc:'Short, complete everyday sentences. Choices differ by one detail: who, when, or what.',type:'phrase',unlock:{deck:'phrases',acc:85},
+   groups:[`Ég drekk kaffi á hverjum morgni:I drink coffee every morning|Ég drekk te á hverju kvöldi:I drink tea every night|Ég drakk kaffi í gær:I drank coffee yesterday|Ég drekk ekki kaffi:I do not drink coffee`,`Er stöðin langt héðan?:Is the station far from here?|Stöðin er hérna nálægt:The station is close to here|Sjúkrahúsið er langt héðan:The hospital is far from here|Það er tíu mínútna gangur á stöðina:It is a ten-minute walk to the station`,`Á morgun fer ég í bíó með vini mínum:Tomorrow I will see a movie with a friend|Í gær fór ég í bíó með vini mínum:Yesterday I saw a movie with a friend|Á morgun fer ég einn í bíó:Tomorrow I will see a movie alone|Á morgun borða ég með vini mínum:Tomorrow I will eat with a friend`,`Hvað kostar þetta epli?:How much is this apple?|Þetta epli er mjög gott:This apple is very tasty|Eplið þarna er dýrt:That apple over there is expensive|Þrjú epli, takk:Three apples, please`,`Hvenær kemur lestin?:What time does the train come?|Lestin kemur klukkan þrjú:The train comes at three|Hvenær fer strætó?:What time does the bus leave?|Lestin var tíu mínútum of sein:The train was ten minutes late`,`Ég skil smá íslensku:I understand a little Icelandic|Ég skil enga íslensku:I do not understand Icelandic at all|Ég tala smá ensku:I can speak a little English|Ég er að læra íslensku:I am studying Icelandic`,`Það rignir í dag:It is raining today|Það snjóar kannski á morgun:It will probably snow tomorrow|Það rigndi í gær:It rained yesterday|Gott veður í dag, ekki satt?:Nice weather today, right?`,`Hvar er klósettið?:Where is the restroom?|Klósettið er þarna:The restroom is over there|Hvar er útgangurinn?:Where is the exit?|Inngangurinn er hérna:The entrance is this way`,`Hvað ætlar þú að gera um helgina?:What will you do this weekend?|Ég ætla að hvíla mig heima um helgina:I will rest at home this weekend|Ég fór að versla um helgina:I went shopping on the weekend|Ég spila tennis í hverri viku:I play tennis every week`,`Eldri systir mín er kennari:My older sister is a teacher|Eldri bróðir minn er læknir:My older brother is a doctor|Eldri systir vinar míns er kennari:The older sister of my friend is a teacher|Mamma mín vinnur á skrifstofu:My mother is an office worker`].map(P)}
+ ]}
+};
+
+/* ---------- state & storage ---------- */
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('kk_'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('kk_'+k,JSON.stringify(v))}catch{}}};
+const S=Object.assign({lang:'ja',voice:'',rate:'1',len:'30',roma:true},store.get('settings',{}));
+let lang,deck,Q,round,voices=[];
+const synth=window.speechSynthesis;
+
+/* ---------- speech ---------- */
+function loadVoices(){
+  if(!synth)return showNoVoice('Your browser has no speech synthesis, so audio cannot play here. Try Chrome, Safari or Edge.');
+  const nl=v=>v.lang.replace('_','-').toLowerCase();voices=synth.getVoices().filter(v=>nl(v).startsWith(lang.code.slice(0,2))).sort((a,b)=>(nl(b)===lang.code.toLowerCase())-(nl(a)===lang.code.toLowerCase()));
+  const sel=$('voice');
+  sel.innerHTML=voices.map((v,i)=>`<option value="${i}">${esc(v.name)}</option>`).join('')||'<option>None found</option>';
+  const i=voices.findIndex(v=>v.name===S.voice);if(i>=0)sel.value=i;
+  if(synth.getVoices().length&&!voices.length)showNoVoice(`No ${lang.name} voice is installed on this device. On iPhone: Settings › Accessibility › Spoken Content › Voices › ${lang.name}. On Windows: Settings › Time & language › Speech › Add voices. On Android: install Google Speech Services ${lang.name} data.`);
+  else $('novoice').classList.add('hidden');
+}
+function showNoVoice(t){const n=$('novoice');n.textContent=t;n.classList.remove('hidden')}
+let REC={},clip;
+fetch('audio/manifest.json').then(r=>r.ok?r.json():{}).then(j=>{REC=j||{};if(!$('menu').classList.contains('hidden'))renderMenu()}).catch(()=>{});
+function speak(text,rate){
+  const f=S.rec!==false&&REC[S.lang]?.[text];
+  synth?.cancel();clip?.pause();
+  if(f){
+    clip=new Audio(f);clip.playbackRate=Math.max(.5,rate||+S.rate);
+    clip.onplay=()=>$('play').classList.add('talk');clip.onended=clip.onerror=()=>$('play').classList.remove('talk');
+    clip.play().catch(()=>{});return;
+  }
+  if(!synth)return;
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang=lang.code;const v=voices[+$('voice').value];if(v)u.voice=v;
+  u.rate=rate||+S.rate;
+  u.onstart=()=>$('play').classList.add('talk');u.onend=u.onerror=()=>$('play').classList.remove('talk');
+  synth.speak(u);
+}
+let ac;function beep(ok){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=ok?880:180;g.gain.setValueAtTime(.08,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+(ok?.12:.25));o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.3)}catch{}}
+
+/* ---------- menu ---------- */
+function esc(s){return String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')}
+function renderMenu(){
+  lang=LANGS[S.lang]||LANGS.ja;
+  $('lang').innerHTML=Object.entries(LANGS).map(([k,l])=>`<option value="${k}">${l.name}</option>`).join('')+'<option disabled>More languages soon</option>';
+  $('lang').value=S.lang;
+  const best=store.get('best',{});
+  $('decks').innerHTML=lang.decks.map(d=>{const b=best[S.lang+':'+d.id];
+    if(d.unlock&&!isOpen(d)){const pre=lang.decks.find(x=>x.id===d.unlock.deck),pb=best[S.lang+':'+d.unlock.deck];return`<button class="deck" disabled style="opacity:.6;cursor:default"><span class="big">Locked</span><b>${d.title}</b><small>${d.desc}</small><em>Unlocks when you get ${d.unlock.acc}% right in a round of ${pre.title}${pb?` (your best: ${pb.acc}%)`:''}</em></button>`}
+    return`<button class="deck" data-d="${d.id}"><span class="big jp" dir="auto">${d.big}</span><b>${d.title}</b><small>${d.desc}</small><em>${b?`Best: ${b.acc}% · ${b.ms} ms avg`:'Not played yet'}</em></button>`}).join('');
+  $('rate').value=S.rate;$('len').value=S.len;$('roma').checked=S.roma;$('rec').checked=S.rec!==false;
+  const nr=Object.keys(REC[S.lang]||{}).length;$('recn').textContent=nr?`${nr} recorded items for ${lang.name}; everything else uses the device voice.`:`No recordings for ${lang.name} yet, so the device voice is used.`;
+  loadVoices();
+}
+$('decks').onclick=e=>{const b=e.target.closest('.deck');if(b)start(b.dataset.d)};
+$('lang').onchange=e=>{S.lang=e.target.value;save();renderMenu()};
+for(const id of['rate','len'])$(id).onchange=e=>{S[id]=e.target.value;save()};
+$('roma').onchange=e=>{S.roma=e.target.checked;save()};
+$('rec').onchange=e=>{S.rec=e.target.checked;save()};
+$('voice').onchange=e=>{S.voice=voices[+e.target.value]?.name||'';save();speak(lang.decks.find(d=>d.id==='words')?.items?.[0]?.t||'')};
+function isOpen(d){const pb=store.get('best',{})[S.lang+':'+d.unlock.deck];return pb&&pb.acc>=d.unlock.acc}
+function save(){store.set('settings',S)}
+if(synth)synth.onvoiceschanged=loadVoices;
+
+/* ---------- question building ---------- */
+const pick=a=>a[Math.random()*a.length|0];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function weights(){return store.get('w_'+S.lang+':'+deck.id,{})}
+function weightedPick(list,key){
+  const w=weights();const ws=list.map(x=>1+2*(w[key(x)]||0));let r=Math.random()*ws.reduce((a,b)=>a+b,0);
+  for(let i=0;i<list.length;i++)if((r-=ws[i])<0)return list[i];return list[0];
+}
+function makeQ(){
+  if(deck.type==='choice'){
+    const g=weightedPick(deck.groups,g=>g.map(x=>x.t).join('/'));
+    const target=weightedPick(g,x=>x.t);
+    return{say:target.t,ans:target.t,label:target,opts:shuffle([...g]),key:target.t};
+  }
+  if(deck.type==='phoneme'){
+    const target=weightedPick(deck.items,x=>x.r),v=x=>x.c==='vowel';
+    const near=shuffle(deck.items.filter(x=>x!==target&&x.c===target.c&&x.t!==target.t)).slice(0,3);
+    const fill=shuffle(deck.items.filter(x=>x!==target&&v(x)===v(target)&&!near.includes(x)&&x.t!==target.t));
+    return{say:target.t,ans:target.r,label:target,opts:[target,...near,...fill].slice(0,4),key:target.r,ph:true};
+  }
+  if(deck.type==='phrase'){
+    const g=weightedPick(deck.groups,g=>g.map(x=>x.t).join('/'));const target=weightedPick(g,x=>x.t);
+    return{say:target.t,ans:target.t,label:target,opts:[...g],key:target.t,mean:true};
+  }
+  if(deck.type==='meaning'){
+    const target=weightedPick(deck.items,x=>x.t);
+    const others=shuffle(deck.items.filter(x=>x!==target)).slice(0,3);
+    return{say:target.t,ans:target.t,label:target,opts:shuffle([target,...others]),key:target.t,mean:true};
+  }
+  const lvl=Math.min(3,Math.floor(round.correct/8));const max=deck.max[lvl];
+  const recN=Object.keys(REC[S.lang]||{}).filter(k=>/^\d+$/.test(k)&&+k<=max);
+  const n=S.rec!==false&&recN.length>=10?+pick(recN):1+Math.floor(Math.random()*max);
+  return{say:String(n),ans:String(n),label:{t:n.toLocaleString(),r:''},key:String(n),num:true};
+}
+
+/* ---------- drill loop ---------- */
+function show(id){for(const x of['menu','drill','result'])$(x).classList.toggle('hidden',x!==id);$('quit').classList.toggle('hidden',id!=='drill')}
+function start(id){
+  deck=lang.decks.find(d=>d.id===id);
+  round={correct:0,tries:0,times:[],miss:{},queue:[],n:+S.len};
+  show('drill');
+  $('sDeck').textContent=deck.title;
+  $('keys').textContent=deck.type==='number'?'Type digits · Backspace fixes · Enter checks · Space replays':'1–4 answer · Space replays · Shift+Space slow · Enter continues';
+  $('numwrap').classList.toggle('hidden',deck.type!=='number');$('opts').classList.toggle('hidden',deck.type==='number');
+  next();
+}
+let locked=false,t0=0;
+function next(){
+  locked=false;$('next').classList.add('hidden');$('skip').classList.remove('hidden');
+  $('play').className='';$('reveal').textContent='';
+  // missed items come back after 2–4 questions
+  const due=round.queue.findIndex(x=>x.at<=round.tries);
+  Q=due>=0?round.queue.splice(due,1)[0].q:makeQ();
+  if(Q.opts)Q.opts=shuffle(Q.opts);
+  if(Q.num){$('numin').value='';}
+  else $('opts').innerHTML=Q.opts.map((o,i)=>`<button class="opt jp${Q.mean?' mean':''}" data-i="${i}" dir="auto"><kbd>${i+1}</kbd>${Q.mean?esc(o.m):esc(o.t)}${!Q.mean&&(S.roma||Q.ph)?`<small>${esc(o.r)}${o.m?' · '+esc(o.m):''}</small>`:''}</button>`).join('');
+  updStats();
+  speak(Q.say);t0=performance.now();
+}
+function answer(val){
+  if(locked)return;
+  const ok=val===Q.ans,ms=Math.round(performance.now()-t0);
+  round.tries++;
+  const w=weights();
+  if(ok){
+    locked=true;round.correct++;round.times.push(ms);
+    w[Q.key]=Math.max(0,(w[Q.key]||0)-1);
+    beep(true);$('play').className='ok';mark(val);
+    if(Q.num)$('reveal').textContent=Q.label.t;
+    store.set('w_'+S.lang+':'+deck.id,w);
+    updStats();
+    if(round.correct>=round.n)return setTimeout(finish,350);
+    setTimeout(next,Q.num?450:300);
+  }else{
+    if(Q.num&&val.length<Q.ans.length&&Q.ans.startsWith(val))return; // still typing
+    locked=true;
+    w[Q.key]=Math.min(5,(w[Q.key]||0)+2);store.set('w_'+S.lang+':'+deck.id,w);
+    round.miss[Q.key]=(round.miss[Q.key]||0)+1;
+    round.queue.push({q:Q,at:round.tries+2+(Math.random()*3|0)});
+    beep(false);$('play').className='bad';mark(val);
+    const L=Q.label;$('reveal').textContent=Q.num?`It was ${L.t}`:`${L.t}${S.roma&&L.r?' · '+L.r:''}${L.m?' · '+L.m:''}`;
+    $('next').classList.remove('hidden');$('skip').classList.add('hidden');$('next').focus();
+    setTimeout(()=>speak(Q.say,Math.min(+S.rate,.85)),250);
+    updStats();
+  }
+}
+function mark(val){
+  if(Q.num)return;
+  document.querySelectorAll('.opt').forEach(b=>{const o=Q.opts[+b.dataset.i],ov=Q.ph?o.r:o.t;if(ov===Q.ans)b.classList.add('ok');else if(ov===val)b.classList.add('bad')});
+}
+function updStats(){
+  $('prog').style.width=(100*round.correct/round.n)+'%';
+  $('sAcc').textContent=`${round.correct}/${round.n} · ${round.tries?Math.round(100*round.correct/round.tries):100}% right`;
+  const t=round.times;$('sTime').textContent=t.length?`${Math.round(t.reduce((a,b)=>a+b,0)/t.length)} ms avg`:'';
+}
+function finish(){
+  const acc=Math.round(100*round.correct/round.tries),ms=Math.round(round.times.reduce((a,b)=>a+b,0)/round.times.length);
+  const opened=lang.decks.filter(d=>d.unlock&&d.unlock.deck===deck.id&&!isOpen(d));
+  const best=store.get('best',{}),k=S.lang+':'+deck.id,b=best[k];
+  const better=!b||acc>b.acc||(acc===b.acc&&ms<b.ms);if(better){best[k]={acc,ms};store.set('best',best)}
+  const nowOpen=opened.find(isOpen);unlockNext=nowOpen;
+  $('again').textContent=nowOpen?`Try ${nowOpen.title}`:'Go again';
+  const nOpen=opened.filter(isOpen).length;
+  $('rTitle').textContent=nowOpen?(nOpen>1?`${nOpen} new drills unlocked`:`${nowOpen.title} unlocked`):better&&b?'New personal best':acc>=90?'Sharp ears':acc>=70?'Getting there':'Keep drilling';
+  $('rBig').innerHTML=[[acc+'%','right first time'],[ms+' ms','average answer'],[round.tries,'questions']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
+  const m=Object.entries(round.miss).sort((a,b)=>b[1]-a[1]).slice(0,8),mx=m[0]?.[1]||1;
+  $('rMissH').classList.toggle('hidden',!m.length);
+  $('rMiss').innerHTML=m.map(([k,n])=>`<div><span class="w jp">${esc(k)}</span><span class="b" style="width:${30*n/mx}%"></span><span class="note">×${n}</span></div>`).join('')||'<p class="note">No misses. Try a faster speed in settings.</p>';
+  show('result');
+}
+
+/* ---------- inputs ---------- */
+const val=o=>Q.ph?o.r:o.t;
+$('opts').onclick=e=>{const b=e.target.closest('.opt');if(b)answer(val(Q.opts[+b.dataset.i]))};
+$('play').onclick=()=>speak(Q.say);
+$('slow').onclick=()=>speak(Q.say,.6);
+$('skip').onclick=()=>answer('\u0000');
+$('next').onclick=next;
+$('quit').onclick=()=>{synth?.cancel();round.tries?finish():(show('menu'),renderMenu())};
+let unlockNext=null;
+$('again').onclick=()=>start(unlockNext?unlockNext.id:deck.id);
+$('home').onclick=()=>{show('menu');renderMenu()};
+$('pad').innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','✓'].map(k=>`<button data-k="${k}"${k==='✓'?' class="go"':''}>${k}</button>`).join('');
+$('pad').onclick=e=>{const b=e.target.closest('button');if(b)numKey(b.dataset.k)};
+function numKey(k){
+  if(locked)return;const f=$('numin');
+  if(k==='⌫')f.value=f.value.slice(0,-1);
+  else if(k==='✓'){if(f.value)answer(f.value)}
+  else{f.value=(f.value+k).slice(0,6);answer(f.value)}
+}
+addEventListener('keydown',e=>{
+  if($('drill').classList.contains('hidden')||e.target.tagName==='SELECT')return;
+  if(e.key===' '){e.preventDefault();speak(Q.say,e.shiftKey?.6:undefined);return}
+  if(e.key==='Enter'){e.preventDefault();if(locked&&!$('next').classList.contains('hidden'))next();else if(Q.num)numKey('✓');return}
+  if(Q.num){if(/^\d$/.test(e.key))numKey(e.key);else if(e.key==='Backspace')numKey('⌫');return}
+  const i=+e.key-1;if(i>=0&&i<Q.opts.length)answer(val(Q.opts[i]));
+});
+
+renderMenu();
+}
+</script>
+<script>if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
+</body>
+</html>
