@@ -35,6 +35,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .decks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin-top:-22px}
 .deck{display:block;text-align:left;padding:16px;min-height:120px;background:var(--bg);border:2px solid var(--line);border-radius:16px;box-shadow:0 6px 20px #0000001a}
 .deck:hover{border-color:var(--red)}
+.deck.locked{cursor:default;box-shadow:none}.deck.locked:hover{border-color:var(--line)}.deck.locked>*{opacity:.55}
 .deck b{display:block;font-size:19px}
 .deck .big{font-size:clamp(20px,5vw,30px);overflow-wrap:anywhere;line-height:1.1;color:var(--red);display:block;margin-bottom:6px}
 .deck small{color:var(--soft);display:block;margin-top:4px;font-size:14px}
@@ -243,7 +244,7 @@ function renderMenu(){
   $('lang').value=S.lang;
   const best=store.get('best',{});
   $('decks').innerHTML=lang.decks.map(d=>{const b=best[S.lang+':'+d.id];
-    if(d.unlock&&!isOpen(d)){const pre=lang.decks.find(x=>x.id===d.unlock.deck),pb=best[S.lang+':'+d.unlock.deck];return`<button class="deck" disabled style="opacity:.6;cursor:default"><span class="big">Locked</span><b>${d.title}</b><small>${d.desc}</small><em>Unlocks when you get ${d.unlock.acc}% right in a round of ${pre.title}${pb?` (your best: ${pb.acc}%)`:''}</em></button>`}
+    if(d.unlock&&!isOpen(d)){const pre=lang.decks.find(x=>x.id===d.unlock.deck),pb=best[S.lang+':'+d.unlock.deck];return`<button class="deck locked" disabled><span class="big">Locked</span><b>${d.title}</b><small>${d.desc}</small><em>Unlocks when you get ${d.unlock.acc}% right in a round of ${pre.title}${pb?` (your best: ${pb.acc}%)`:''}</em></button>`}
     return`<button class="deck" data-d="${d.id}"><span class="big jp" dir="auto">${d.big}</span><b>${d.title}</b><small>${d.desc}</small><em>${b?`Best: ${b.acc}% · ${b.ms} ms avg`:'Not played yet'}</em></button>`}).join('');
   $('rate').value=S.rate;$('len').value=S.len;$('roma').checked=S.roma;$('rec').checked=S.rec!==false;
   const nr=Object.keys(REC[S.lang]||{}).length;$('recn').textContent=nr?`${nr} recorded items for ${lang.name}; everything else uses the device voice.`:`No recordings for ${lang.name} yet, so the device voice is used.`;
