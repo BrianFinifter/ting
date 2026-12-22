@@ -80,10 +80,16 @@ option{color:var(--ink);background:var(--bg)}
 .big3 div{background:var(--panel);border-radius:14px;padding:14px}
 .big3 b{display:block;font-size:clamp(26px,7vw,40px);line-height:1.1}
 .big3 span{font-size:14px;color:var(--soft)}
-.miss{display:grid;gap:6px}
-.miss div{display:flex;gap:10px;align-items:center}
-.miss .w{width:7em;font-size:18px}
-.miss .b{height:10px;background:var(--red);border-radius:6px}
+.miss{display:grid;gap:12px}
+.pair{border:2px solid var(--line);border-radius:16px;padding:12px}
+.pair p{margin:0 0 8px}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.snd{border:2px solid var(--line);background:var(--bg);border-radius:14px;padding:10px 8px;min-height:92px;font-size:24px;line-height:1.25;overflow-wrap:anywhere}
+.snd.long{font-size:18px}
+.snd small{display:block;font-size:14px;color:var(--soft)}
+.snd.ok{border-color:var(--ok)}.snd.bad{border-color:var(--red)}
+.snd.on{background:var(--ind);color:#fff}.snd.on small{color:#d5dbee}
+.both{display:flex;gap:8px;margin-top:10px}.both button{flex:1;font-size:15px}
 .cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
 .cta .p{background:var(--red);color:#fff;font-weight:700}
 #auth,#plus{max-width:460px;margin:0 auto;padding:28px 16px}
@@ -171,9 +177,8 @@ option{color:var(--ink);background:var(--bg)}
 <div id="result" class="hidden">
   <h2 style="font-size:36px;line-height:1.05;margin:0" id="rTitle"></h2>
   <div class="big3" id="rBig"></div>
-  <h3 id="rMissH">Missed this round</h3>
-  <div class="miss" id="rMiss"></div>
   <div class="cta"><button class="p" id="again">Go again</button><button id="home">All drills</button></div>
+  <section id="rMissS"><h3 id="rMissH"></h3><p class="note" id="rMissN" style="margin:0 0 12px"></p><div class="miss" id="rMiss"></div></section>
 </div>
 
 <script>
@@ -723,29 +728,31 @@ let REC={},clip,BUN={};
 fetch('audio/manifest.json').then(r=>r.ok?r.json():{}).then(j=>{REC=j||{};bundle(S.lang);if(!$('menu').classList.contains('hidden'))renderMenu()}).catch(()=>{});
 // A language's clips may be packed into one file (REC._bundles[lang]); its manifest entries are then [offset,length] in bytes.
 function bundle(l){const b=REC._bundles?.[l];if(!b)return null;return BUN[l]??=fetch(b).then(r=>r.ok?r.blob():Promise.reject()).catch(()=>{delete BUN[l];return null})}
-function speak(text,rate){
+// done (optional) runs once when the sound has finished or could not play.
+function speak(text,rate,done){
   const f=S.rec!==false&&!paywalled()&&REC[S.lang]?.[text];
   synth?.cancel();clip?.pause();
   if(Array.isArray(f)){
     const l=S.lang,tok=clip=new Audio();
-    bundle(l).then(b=>{if(clip!==tok)return;if(!b){clip=null;sayTTS(text,rate);return}
-      tok.src=URL.createObjectURL(b.slice(f[0],f[0]+f[1],'audio/mpeg'));playClip(tok,rate)});
+    bundle(l).then(b=>{if(clip!==tok)return;if(!b){clip=null;sayTTS(text,rate,done);return}
+      tok.src=URL.createObjectURL(b.slice(f[0],f[0]+f[1],'audio/mpeg'));playClip(tok,rate,done)});
     return;
   }
-  if(f){clip=new Audio(f);playClip(clip,rate);return}
-  sayTTS(text,rate);
+  if(f){clip=new Audio(f);playClip(clip,rate,done);return}
+  sayTTS(text,rate,done);
 }
-function playClip(c,rate){
+function playClip(c,rate,done){
+    const end=()=>{const f=done;done=null;f?.()};
     c.playbackRate=Math.max(.5,rate||+S.rate);
-    c.onplay=()=>$('play').classList.add('talk');c.onended=c.onerror=()=>{$('play').classList.remove('talk');if(c.src.startsWith('blob:'))URL.revokeObjectURL(c.src)};
-    c.play().catch(()=>{});
+    c.onplay=()=>$('play').classList.add('talk');c.onended=c.onerror=()=>{$('play').classList.remove('talk');if(c.src.startsWith('blob:'))URL.revokeObjectURL(c.src);end()};
+    c.play().catch(end);
 }
-function sayTTS(text,rate){
-  if(!synth)return;
+function sayTTS(text,rate,done){
+  if(!synth)return done?.();
   const u=new SpeechSynthesisUtterance(text);
   u.lang=lang.code;const v=voices[+$('voice').value];if(v)u.voice=v;
   u.rate=rate||+S.rate;
-  u.onstart=()=>$('play').classList.add('talk');u.onend=u.onerror=()=>$('play').classList.remove('talk');
+  u.onstart=()=>$('play').classList.add('talk');u.onend=u.onerror=()=>{$('play').classList.remove('talk');done?.()};
   synth.speak(u);
 }
 let ac;function beep(ok){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=ok?880:180;g.gain.setValueAtTime(.08,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+(ok?.12:.25));o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.3)}catch{}}
@@ -841,11 +848,11 @@ function makeQ(){
 }
 
 /* ---------- drill loop ---------- */
-function show(id){for(const x of['menu','drill','result','auth','plus'])$(x).classList.toggle('hidden',x!==id);$('quit').classList.toggle('hidden',id!=='drill')}
+function show(id){cmpRun++;for(const x of['menu','drill','result','auth','plus'])$(x).classList.toggle('hidden',x!==id);$('quit').classList.toggle('hidden',id!=='drill')}
 function start(id){
   deck=lang.decks.find(d=>d.id===id);
   if(paidDeck(deck)&&paywalled())return showPlus();
-  round={correct:0,tries:0,times:[],miss:{},queue:[],n:+S.len,recent:[],fresh:0};
+  round={correct:0,tries:0,times:[],mix:new Map(),queue:[],n:+S.len,recent:[],fresh:0};
   show('drill');
   $('sDeck').textContent=deck.title;
   $('keys').textContent=deck.type==='number'?'Type digits · Backspace fixes · Enter checks · Space replays':'1–4 answer · Space replays · Shift+Space slow · Enter continues';
@@ -881,7 +888,7 @@ function answer(val){
     setTimeout(next,Q.num?450:300);
   }else{
     locked=true;
-    round.miss[Q.key]=(round.miss[Q.key]||0)+1;
+    noteMiss(val);
     round.queue.push({q:Q,at:round.tries+2+(Math.random()*3|0)});
     beep(false);$('play').className='bad';mark(val);
     const L=Q.label;$('reveal').textContent=Q.num?`It was ${L.t}`:`${L.t}${S.roma&&L.r?' · '+L.r:''}${L.m&&L.m!==L.t?' · '+L.m:''}`;
@@ -909,11 +916,42 @@ function finish(){
   const nOpen=opened.filter(isOpen).length;
   $('rTitle').textContent=nowOpen?(nOpen>1?`${nOpen} new drills unlocked`:`${nowOpen.title} unlocked`):better&&b?'New personal best':acc>=90?'Sharp ears':acc>=70?'Getting there':'Keep drilling';
   $('rBig').innerHTML=[[acc+'%','right first time'],[ms+' ms','average answer'],[round.tries,'questions']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
-  const m=Object.entries(round.miss).sort((a,b)=>b[1]-a[1]).slice(0,8),mx=m[0]?.[1]||1;
-  $('rMissH').classList.toggle('hidden',!m.length);
-  $('rMiss').innerHTML=m.map(([k,n])=>`<div><span class="w jp">${esc(k)}</span><span class="b" style="width:${30*n/mx}%"></span><span class="note">×${n}</span></div>`).join('')||'<p class="note">No misses. Try a faster speed in settings.</p>';
+  renderMix();
   show('result');
 }
+
+/* ---------- after a round: compare the sounds that were mixed up ---------- */
+// round.mix holds one entry per mixed-up pair {a: played, b: picked, n: times, both: missed in both directions}; b is null when nothing comparable was picked.
+function noteMiss(val){
+  const a=Q.label;let b=null;
+  // A lone 1 or 2 may be the start of 10-20, so it doesn't say which number was meant.
+  if(Q.num){if(+val>2&&+val<=deck.max)b={t:String(+val)}}
+  else b=Q.opts.find(o=>(Q.ph?o.r:o.t)===val)||null;
+  const id=x=>x.t+'\n'+(x.r||''),k=b?[id(a),id(b)].sort().join('\n\n'):id(a),m=round.mix.get(k);
+  if(!m)round.mix.set(k,{a,b,n:1});
+  else{m.n++;if(b&&id(m.a)!==id(a))m.both=true}
+}
+function renderMix(){
+  const all=[...round.mix.values()].sort((x,y)=>y.n-x.n),pairs=all.filter(m=>m.b);
+  const paired=new Set(pairs.flatMap(m=>m.both?[m.a.t,m.b.t]:[m.a.t])),alone=all.filter(m=>!m.b&&!paired.has(m.a.t));
+  const what=deck.id==='sentences'?'Sentences':{number:'Numbers',meaning:'Words',phrase:'Phrases'}[deck.type]||'Sounds';
+  $('rMissH').textContent=!all.length?'No misses':pairs.length?`${what} you mixed up`:`${what} you missed`;
+  $('rMissN').textContent=!all.length?'Try a faster speed in settings.':pairs.length?'Tap one to hear it, or play both to compare them.':'Tap one to hear it again.';
+  const tile=(x,cap,cls)=>{const sub=[(S.roma||deck.type==='phoneme')&&x.r!==x.t?x.r:'',x.m!==x.t?x.m:''].filter(Boolean).join(' · ');
+    return`<button class="snd jp ${cls}${x.t.length>12?' long':''}" data-t="${esc(x.t)}">${cap?`<small>${cap}</small>`:''}<span dir="auto">${esc(x.t)}</span>${sub?`<small>${esc(sub)}</small>`:''}</button>`};
+  const times=n=>n===1?'once':n===2?'twice':n+' times';
+  $('rMiss').innerHTML=pairs.map(m=>`<div class="pair"><p class="note">Mixed up ${times(m.n)}${m.both?', in both directions':''}</p><div class="duo">${tile(m.a,m.both?'':'Played',m.both?'':'ok')}${tile(m.b,m.both?'':deck.type==='number'?'You typed':'You picked',m.both?'':'bad')}</div><div class="both"><button data-both="">Play both</button><button data-both=".6">Play both slowly</button></div></div>`).join('')
+    +(alone.length?`${pairs.length?'<h3 style="margin:8px 0 0">Also missed</h3>':''}<div class="duo">${alone.map(m=>tile(m.a,'','')).join('')}</div>`:'');
+}
+let cmpRun=0; // goes up whenever a new comparison starts or the screen changes, which stops the old one
+function playTiles(tiles,rate){
+  const run=++cmpRun,lit=el=>document.querySelectorAll('.snd').forEach(x=>x.classList.toggle('on',x===el));
+  const step=i=>{if(run!==cmpRun)return;const el=tiles[i];lit(el);if(!el)return;
+    speak(el.dataset.t,rate,()=>{if(run!==cmpRun)return;lit(null);setTimeout(()=>step(i+1),350)})};
+  step(0);
+}
+$('rMiss').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.t)playTiles([b]);else playTiles([...b.closest('.pair').querySelectorAll('.snd')],+b.dataset.both||undefined)};
 
 /* ---------- inputs ---------- */
 const val=o=>Q.ph?o.r:o.t;
