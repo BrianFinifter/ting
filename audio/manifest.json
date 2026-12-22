@@ -1,0 +1,26 @@
+{
+ "es-419": {
+  "a": "audio/es-419/es-001.mp3",
+  "e": "audio/es-419/es-002.mp3",
+  "i": "audio/es-419/es-003.mp3",
+  "o": "audio/es-419/es-004.mp3",
+  "u": "audio/es-419/es-005.mp3",
+  "pa": "audio/es-419/es-006.mp3",
+  "ba": "audio/es-419/es-007.mp3",
+  "ta": "audio/es-419/es-008.mp3",
+  "da": "audio/es-419/es-009.mp3",
+  "ca": "audio/es-419/es-010.mp3",
+  "ga": "audio/es-419/es-011.mp3",
+  "fa": "audio/es-419/es-012.mp3",
+  "sa": "audio/es-419/es-013.mp3",
+  "ja": "audio/es-419/es-014.mp3",
+  "cha": "audio/es-419/es-015.mp3",
+  "ma": "audio/es-419/es-016.mp3",
+  "na": "audio/es-419/es-017.mp3",
+  "ña": "audio/es-419/es-018.mp3",
+  "la": "audio/es-419/es-019.mp3",
+  "ya": "audio/es-419/es-020.mp3",
+  "ara": "audio/es-419/es-021.mp3",
+  "arra": "audio/es-419/es-022.mp3"
+ }
+}
