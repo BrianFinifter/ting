@@ -1,7 +1,7 @@
 {
  "name": "Ting listening trainer",
  "short_name": "Ting",
- "description": "Fast listening drills for Japanese, Arabic, Icelandic, Spanish, French, German and English.",
+ "description": "Fast listening drills for 22 languages, from single sounds to full sentences.",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

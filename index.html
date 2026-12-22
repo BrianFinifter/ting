@@ -293,6 +293,418 @@ const LANGS={
 };
 
 /* ---------- state & storage ---------- */
+/* ---------- languages voiced by Descript: same seven drills, English meanings shared ----------
+   STD(name, code, id prefix, short name, content). Lists follow the order of GW / GP / GS; write "text:meaning" to override one meaning. */
+const GW='water|eat|drink|go|come|see|listen|speak|read|write|buy|sleep|wake up|morning|noon|night|yesterday|tomorrow|now|station|shop|school|company|house|train|car|friend|teacher|book|money|letter|work|day off|rain|weather|cold|hot|expensive|cheap|big|small|new|old|tasty|difficult|kind|fast|slow|right|left|above|below|inside|outside|meal|fish|meat|vegetables|medicine|hospital|phone|name|time'.split('|');
+const GP='drink water|water, please|there is no water|drink tea|go to the station|come from the station|go to the shop|where is the station?|I will go tomorrow|I went yesterday|I will come tomorrow|I will not go today|how much is this?|what is that?|this one, please|who is that?|eat breakfast|make dinner|I ate lunch|I am not eating|get on the train|get off the train|drive a car|the train was late|read a book|buy a book|write a letter|read the newspaper|please wait a moment|once more, please|please speak slowly|I understand a little|it is cold today|it is hot today|it will rain tomorrow|it was cold yesterday|meet a friend|talk with a friend|ask the teacher|call a friend'.split('|');
+const GS='I drink coffee every morning|I drink tea every evening|I drank coffee yesterday|I do not drink coffee|Is the station far from here?|The station is close to here|The hospital is far from here|It is a ten-minute walk to the station|Tomorrow I will see a movie with a friend|Yesterday I saw a movie with a friend|Tomorrow I will see a movie alone|Tomorrow I will eat with a friend|How much is this apple?|This apple is very tasty|That apple over there is expensive|Three apples, please|What time does the train come?|The train comes at three|What time does the bus leave?|The train was ten minutes late|I understand a little {L}|I do not understand {L} at all|I speak a little English|I am studying {L}|It is raining today|It will probably snow tomorrow|It rained yesterday|Nice weather today, right?|Where is the restroom?|The restroom is over there|Where is the exit?|The entrance is this way|What will you do this weekend?|I will rest at home this weekend|I went shopping last weekend|I play tennis every week|My older sister is a teacher|My older brother is a doctor|The older sister of my friend is a teacher|My mother works in an office'.split('|');
+const STD=(name,code,idp,L,x)=>{
+  const list=(s,g)=>s.trim().split(/\s*\|\s*/).map((p,i)=>{const[t,m]=p.split(':');return{t,r:t,m:m||g[i].replace('{L}',L)}});
+  const four=a=>a.reduce((o,y,i)=>(i%4?o[o.length-1].push(y):o.push([y]),o),[]);
+  const say=s=>s.split(' / ').map(g=>g.split('|').map(p=>{const[t,r]=p.split(':');return{t,r:`${t} [${r}]`}}));
+  const u=deck=>({deck,acc:85});
+  return{name,code,idp,strict:x.strict,decks:[
+    {id:'phon',title:'Single sounds',big:x.phon[0],desc:'Start here: every basic sound of the language, one at a time. '+x.phon[1],type:'phoneme',items:Ph(x.phon[2])},
+    {id:'kana',title:'Sound-alike sounds',big:x.kana[0],desc:x.kana[1],type:'choice',unlock:u('phon'),groups:say(x.kana[2])},
+    {id:'pairs',title:x.pairs[0],big:x.pairs[1],desc:x.pairs[2],type:'choice',unlock:u('kana'),groups:x.pairs[3].split(' / ').map(T)},
+    {id:'num',title:'Numbers',big:x.num,desc:'Hear a number, type it. Correct answers go through the instant the last digit lands.',type:'number',max:[99,999,9999,99999],unlock:u('pairs')},
+    {id:'words',title:'Everyday words',big:list(x.words,GW)[0].t+' → water',desc:'Hear a common word, pick its meaning.',type:'meaning',unlock:u('num'),items:list(x.words,GW)},
+    {id:'phrases',title:'Short phrases',big:list(x.phrases,GP)[1].t,desc:'Two to four word phrases. Options sound alike, so listen to every word.',type:'phrase',unlock:u('words'),groups:four(list(x.phrases,GP))},
+    {id:'sentences',title:'Simple sentences',big:list(x.sentences,GS)[16].t,desc:'Short, complete everyday sentences. Choices differ by one detail: who, when, or what.',type:'phrase',unlock:u('phrases'),groups:four(list(x.sentences,GS))}
+  ]};
+};
+Object.assign(LANGS,{
+ 'it-IT':STD('Italian','it-IT','it','Italian',{
+  phon:['gn gl sc','Most consonants are said with a.','a:/a/ a:vowel|è:/ɛ/ è:vowel|e:/e/ e:vowel|i:/i/ i:vowel|ho:/ɔ/ open o:vowel|o:/o/ closed o:vowel|u:/u/ u:vowel|pa:/p/:stop|ba:/b/:stop|ta:/t/:stop|da:/d/:stop|ca:/k/ c, ch:stop|ga:/g/ g, gh:stop|fa:/f/:fric|va:/v/:fric|sa:/s/:fric|rosa:/z/ s between vowels:fric|scia:/ʃ/ sc:fric|pezzo:/ts/ z:affr|mezzo:/dz/ z:affr|cia:/tʃ/ c before i, e:affr|gia:/dʒ/ g before i, e:affr|ma:/m/:son|na:/n/:son|gna:/ɲ/ gn:son|la:/l/:son|gli:/ʎ/ gl:son|ra:/r/:son|qua:/kw/ qu:son'],
+  kana:['gli · li','Sounds that English ears blur together: gn, gl, sc, z and the open and closed vowels.','ca:k|ga:g|cia:tʃ|gia:dʒ / gna:ɲ|na:n|ma:m|la:l / gli:ʎ|li:l|gni:ɲ|ni:n / scia:ʃ|cia:tʃ|sa:s|gia:dʒ / pazzo:tts|passo:ss|patto:tt|pacco:kk / ra:r|la:l|da:d|na:n / è:ɛ|e:e|i:i|a:a / ho:ɔ|o:o|u:u|a:a / pa:p|ba:b|fa:f|va:v / qua:kw|ca:k|gua:gw|ga:g / chi:k|ci:tʃ|ghi:g|gi:dʒ / che:k|ce:tʃ|ghe:g|sce:ʃ'],
+  pairs:['Single and double consonants','nono · nonno','Pairs where a doubled consonant or the stress changes the word.','nono:nono (single n):ninth|nonno:nonno (double n):grandfather / pala:pala (single l):shovel|palla:palla (double l):ball / casa:casa (single s):house|cassa:cassa (double s):cash desk / sete:sete (single t):thirst|sette:sette (double t):seven / caro:caro (single r):dear|carro:carro (double r):cart / capello:capello (single p):hair|cappello:cappello (double p):hat / note:note (single t):notes|notte:notte (double t):night / pena:pena (single n):sorrow|penna:penna (double n):pen / rosa:rosa (single s):rose|rossa:rossa (double s):red / copia:copia (single p):copy|coppia:coppia (double p):couple / fato:fato (single t):fate|fatto:fatto (double t):fact / papa:PA-pa:pope|papà:pa-PÀ:dad / tono:tono (single n):tone|tonno:tonno (double n):tuna'],
+  num:'3.456',
+  words:`l'acqua|mangiare|bere|andare|venire|vedere|ascoltare|parlare|leggere|scrivere|comprare|dormire|svegliarsi|la mattina|il mezzogiorno|la notte|ieri|domani|adesso|la stazione|il negozio|la scuola|l'azienda|la casa|il treno|la macchina|l'amico|l'insegnante|il libro|i soldi|la lettera|il lavoro|il giorno libero|la pioggia|il tempo|freddo|caldo|caro|economico|grande|piccolo|nuovo|vecchio|buono|difficile|gentile|veloce|lento|a destra|a sinistra|sopra|sotto|dentro|fuori|il pasto|il pesce|la carne|le verdure|la medicina|l'ospedale|il telefono|il nome|l'ora`,
+  phrases:`bere acqua|acqua, per favore|non c'è acqua|bere tè
+  |andare alla stazione|venire dalla stazione|andare al negozio|dov'è la stazione?
+  |ci vado domani|ci sono andato ieri|vengo domani|oggi non ci vado
+  |quanto costa questo?|che cos'è quello?|questo, per favore|chi è quello?
+  |fare colazione|preparare la cena|ho pranzato|non mangio
+  |salire sul treno|scendere dal treno|guidare la macchina|il treno era in ritardo
+  |leggere un libro|comprare un libro|scrivere una lettera|leggere il giornale
+  |un momento, per favore|ancora una volta, per favore|più piano, per favore|capisco un po'
+  |oggi fa freddo|oggi fa caldo|domani pioverà|ieri faceva freddo
+  |incontrare un amico|parlare con un amico|chiedere all'insegnante|chiamare un amico`,
+  sentences:`Bevo il caffè ogni mattina|Bevo il tè ogni sera|Ieri ho bevuto il caffè|Non bevo caffè
+  |La stazione è lontana da qui?|La stazione è vicina a qui|L'ospedale è lontano da qui|La stazione è a dieci minuti a piedi
+  |Domani vedo un film con un amico|Ieri ho visto un film con un amico|Domani vedo un film da solo|Domani mangio con un amico
+  |Quanto costa questa mela?|Questa mela è molto buona|Quella mela è cara|Tre mele, per favore
+  |A che ora arriva il treno?|Il treno arriva alle tre|A che ora parte l'autobus?|Il treno aveva dieci minuti di ritardo
+  |Capisco un po' di italiano|Non capisco per niente l'italiano|Parlo un po' di inglese|Sto studiando l'italiano
+  |Oggi piove|Domani probabilmente nevicherà|Ieri ha piovuto|Bel tempo oggi, vero?
+  |Dov'è il bagno?|Il bagno è laggiù|Dov'è l'uscita?|L'entrata è di qua
+  |Che cosa fai questo fine settimana?|Questo fine settimana mi riposo a casa|Lo scorso fine settimana sono andato a fare shopping|Gioco a tennis ogni settimana
+  |Mia sorella maggiore è insegnante|Mio fratello maggiore è medico|La sorella maggiore del mio amico è insegnante|Mia madre lavora in ufficio`}),
+ 'pt-BR':STD('Portuguese · Brazilian','pt-BR','ptbr','Portuguese',{strict:true,
+  phon:['ão nh lh','Consonants are said with a; nasal vowels are short words.','á:/a/ á:vowel|é:/ɛ/ é:vowel|ê:/e/ ê:vowel|i:/i/ i:vowel|ó:/ɔ/ ó:vowel|ô:/o/ ô:vowel|u:/u/ u:vowel|lã:/ɐ̃/ ã, an:vowel|bem:/ẽj̃/ em:vowel|sim:/ĩ/ im:vowel|bom:/õ/ om:vowel|um:/ũ/ um:vowel|mão:/ɐ̃w̃/ ão:vowel|põe:/õj̃/ õe:vowel|pa:/p/:stop|ba:/b/:stop|ta:/t/:stop|da:/d/:stop|ca:/k/ c, qu:stop|ga:/g/:stop|fa:/f/:fric|va:/v/:fric|sa:/s/ s, ss, ç:fric|za:/z/ z, s:fric|cha:/ʃ/ ch, x:fric|ja:/ʒ/ j, g:fric|rá:/h/ r, rr:fric|tia:/tʃ/ t before i:affr|dia:/dʒ/ d before i:affr|ma:/m/:son|na:/n/:son|nha:/ɲ/ nh:son|la:/l/:son|lha:/ʎ/ lh:son|ara:/ɾ/ r between vowels:son'],
+  kana:['pau · pão','Sounds that English ears blur together: nasal vowels, open and closed e and o, nh, lh and the two r sounds.','é:ɛ|ê:e|i:i|á:a / ó:ɔ|ô:o|u:u|á:a / pau:aw|pão:ɐ̃w̃|pó:ɔ|põe:õj̃ / sem:ẽj̃|sim:ĩ|som:õ|são:ɐ̃w̃ / mau:aw|mão:ɐ̃w̃|má:a|mãe:ɐ̃j̃ / ara:ɾ|arra:h|ala:l|ada:d / cha:ʃ|ja:ʒ|sa:s|za:z / nha:ɲ|na:n|lha:ʎ|la:l / tia:tʃ|dia:dʒ|fia:f|via:v / pa:p|ba:b|fa:f|va:v / ta:t|da:d|ca:k|ga:g / lá:a|lã:ɐ̃|lei:ej|lua:u'],
+  pairs:['Nasal, vowel and r pairs','avó · avô','Pairs where one vowel, a nasal sound, the stress or the r changes the word.','avó:avó (open o):grandmother|avô:avô (closed o):grandfather / pau:pau:stick|pão:pão (nasal):bread / caro:caro (tap r):expensive|carro:carro (strong rr):car / vi:vi:I saw|vim:vim (nasal):I came / mau:mau:bad|mão:mão (nasal):hand / lá:lá:there|lã:lã (nasal):wool / pais:pais (one syllable):parents|país:pa-ÍS:country / esta:ES-ta:this|está:es-TÁ:is / fila:fila [l]:queue|filha:filha [ʎ]:daughter / sono:sono [n]:sleep|sonho:sonho [ɲ]:dream / posso:posso (open o):I can|poço:poço (closed o):well (for water) / casa:casa [z]:house|caça:caça [s]:hunting / faca:faca [f]:knife|vaca:vaca [v]:cow'],
+  num:'3.456',
+  words:`a água|comer|beber|ir|vir|ver|ouvir|falar|ler|escrever|comprar|dormir|acordar|a manhã|o meio-dia|a noite|ontem|amanhã|agora|a estação|a loja|a escola|a empresa|a casa|o trem|o carro|o amigo|o professor|o livro|o dinheiro|a carta|o trabalho|o dia de folga|a chuva|o tempo|frio|quente|caro|barato|grande|pequeno|novo|velho|gostoso|difícil|gentil|rápido|devagar|direita|esquerda|em cima|embaixo|dentro|fora|a refeição|o peixe|a carne|os legumes|o remédio|o hospital|o telefone|o nome|a hora`,
+  phrases:`beber água|água, por favor|não tem água|beber chá
+  |ir à estação|vir da estação|ir à loja|onde fica a estação?
+  |eu vou amanhã|eu fui ontem|eu venho amanhã|hoje eu não vou
+  |quanto custa isto?|o que é aquilo?|este, por favor|quem é aquele?
+  |tomar café da manhã|fazer o jantar|eu almocei|não vou comer
+  |entrar no trem|descer do trem|dirigir um carro|o trem atrasou
+  |ler um livro|comprar um livro|escrever uma carta|ler o jornal
+  |um momento, por favor|mais uma vez, por favor|mais devagar, por favor|eu entendo um pouco
+  |hoje está frio|hoje está quente|amanhã vai chover|ontem estava frio
+  |encontrar um amigo|falar com um amigo|perguntar ao professor|ligar para um amigo`,
+  sentences:`Eu tomo café todas as manhãs|Eu tomo chá todas as noites|Ontem eu tomei café|Eu não tomo café
+  |A estação fica longe daqui?|A estação fica perto daqui|O hospital fica longe daqui|A estação fica a dez minutos a pé
+  |Amanhã vou ver um filme com um amigo|Ontem vi um filme com um amigo|Amanhã vou ver um filme sozinho|Amanhã vou comer com um amigo
+  |Quanto custa esta maçã?|Esta maçã é muito gostosa|Aquela maçã é cara|Três maçãs, por favor
+  |A que horas chega o trem?|O trem chega às três|A que horas sai o ônibus?|O trem atrasou dez minutos
+  |Eu entendo um pouco de português|Eu não entendo nada de português|Eu falo um pouco de inglês|Eu estou estudando português
+  |Hoje está chovendo|Amanhã provavelmente vai nevar|Ontem choveu|Tempo bom hoje, não é?
+  |Onde fica o banheiro?|O banheiro fica ali|Onde fica a saída?|A entrada é por aqui
+  |O que você vai fazer neste fim de semana?|Neste fim de semana vou descansar em casa|No fim de semana passado fui fazer compras|Eu jogo tênis toda semana
+  |Minha irmã mais velha é professora|Meu irmão mais velho é médico|A irmã mais velha do meu amigo é professora|Minha mãe trabalha em um escritório`}),
+ 'pt-PT':STD('Portuguese · European','pt-PT','ptpt','Portuguese',{strict:true,
+  phon:['ão nh lh','Consonants are said with a; nasal vowels are short words.','á:/a/ á:vowel|é:/ɛ/ é:vowel|ê:/e/ ê:vowel|de:/ɨ/ unstressed e:vowel|i:/i/ i:vowel|ó:/ɔ/ ó:vowel|ô:/o/ ô:vowel|u:/u/ u:vowel|lã:/ɐ̃/ ã, an:vowel|bem:/ɐ̃j̃/ em:vowel|sim:/ĩ/ im:vowel|bom:/õ/ om:vowel|um:/ũ/ um:vowel|mão:/ɐ̃w̃/ ão:vowel|põe:/õj̃/ õe:vowel|pá:/p/:stop|bá:/b/:stop|tá:/t/:stop|dá:/d/:stop|cá:/k/ c, qu:stop|gá:/g/:stop|fá:/f/:fric|vá:/v/:fric|sá:/s/ s, ss, ç:fric|zá:/z/ z, s:fric|chá:/ʃ/ ch, x:fric|já:/ʒ/ j, g:fric|rá:/ʁ/ r, rr:fric|má:/m/:son|ná:/n/:son|nhá:/ɲ/ nh:son|lá:/l/:son|lhá:/ʎ/ lh:son|ará:/ɾ/ r between vowels:son'],
+  kana:['pau · pão','Sounds that English ears blur together: nasal vowels, open and closed e and o, nh, lh and the two r sounds.','é:ɛ|ê:e|i:i|á:a / ó:ɔ|ô:o|u:u|á:a / pau:aw|pão:ɐ̃w̃|pó:ɔ|põe:õj̃ / sem:ɐ̃j̃|sim:ĩ|som:õ|são:ɐ̃w̃ / mau:aw|mão:ɐ̃w̃|má:a|mãe:ɐ̃j̃ / de:dɨ|dê:de|dá:da|dó:dɔ / ará:ɾ|arrá:ʁ|alá:l|adá:ð / chá:ʃ|já:ʒ|sá:s|zá:z / nhá:ɲ|ná:n|lhá:ʎ|lá:l / pá:p|bá:b|fá:f|vá:v / tá:t|dá:d|cá:k|gá:g / sei:ɐj|sai:aj|seu:ew|céu:ɛw'],
+  pairs:['Nasal, vowel and r pairs','avó · avô','Pairs where one vowel, a nasal sound, the stress or the r changes the word.','avó:avó (open o):grandmother|avô:avô (closed o):grandfather / pau:pau:stick|pão:pão (nasal):bread / caro:caro (tap r):expensive|carro:carro (strong rr):car / vi:vi:I saw|vim:vim (nasal):I came / mau:mau:bad|mão:mão (nasal):hand / lá:lá:there|lã:lã (nasal):wool / pais:pais (one syllable):parents|país:pa-ÍS:country / esta:ES-ta:this|está:es-TÁ:is / fila:fila [l]:queue|filha:filha [ʎ]:daughter / sono:sono [n]:sleep|sonho:sonho [ɲ]:dream / posso:posso (open o):I can|poço:poço (closed o):well (for water) / casa:casa [z]:house|caça:caça [s]:hunting / faca:faca [f]:knife|vaca:vaca [v]:cow'],
+  num:'3.456',
+  words:`a água|comer|beber|ir|vir|ver|ouvir|falar|ler|escrever|comprar|dormir|acordar|a manhã|o meio-dia|a noite|ontem|amanhã|agora|a estação|a loja|a escola|a empresa|a casa|o comboio|o carro|o amigo|o professor|o livro|o dinheiro|a carta|o trabalho|o dia de folga|a chuva|o tempo|frio|quente|caro|barato|grande|pequeno|novo|velho|saboroso|difícil|simpático|rápido|lento|direita|esquerda|em cima|em baixo|dentro|fora|a refeição|o peixe|a carne|os legumes|o medicamento|o hospital|o telefone|o nome|a hora`,
+  phrases:`beber água|água, por favor|não há água|beber chá
+  |ir à estação|vir da estação|ir à loja|onde fica a estação?
+  |vou amanhã|fui ontem|venho amanhã|hoje não vou
+  |quanto custa isto?|o que é aquilo?|este, por favor|quem é aquele?
+  |tomar o pequeno-almoço|fazer o jantar|almocei|não vou comer
+  |entrar no comboio|sair do comboio|conduzir um carro|o comboio atrasou-se
+  |ler um livro|comprar um livro|escrever uma carta|ler o jornal
+  |um momento, por favor|mais uma vez, por favor|mais devagar, por favor|percebo um pouco
+  |hoje está frio|hoje está calor|amanhã vai chover|ontem estava frio
+  |encontrar um amigo|falar com um amigo|perguntar ao professor|ligar a um amigo`,
+  sentences:`Bebo café todas as manhãs|Bebo chá todas as noites|Ontem bebi café|Não bebo café
+  |A estação fica longe daqui?|A estação fica perto daqui|O hospital fica longe daqui|A estação fica a dez minutos a pé
+  |Amanhã vou ver um filme com um amigo|Ontem vi um filme com um amigo|Amanhã vou ver um filme sozinho|Amanhã vou comer com um amigo
+  |Quanto custa esta maçã?|Esta maçã é muito boa|Aquela maçã é cara|Três maçãs, por favor
+  |A que horas chega o comboio?|O comboio chega às três|A que horas parte o autocarro?|O comboio atrasou-se dez minutos
+  |Percebo um pouco de português|Não percebo nada de português|Falo um pouco de inglês|Estou a estudar português
+  |Hoje está a chover|Amanhã provavelmente vai nevar|Ontem choveu|Está bom tempo hoje, não está?
+  |Onde fica a casa de banho?|A casa de banho fica ali|Onde fica a saída?|A entrada é por aqui
+  |O que vais fazer este fim de semana?|Este fim de semana vou descansar em casa|No fim de semana passado fui às compras|Jogo ténis todas as semanas
+  |A minha irmã mais velha é professora|O meu irmão mais velho é médico|A irmã mais velha do meu amigo é professora|A minha mãe trabalha num escritório`}),
+ 'nl-NL':STD('Dutch','nl-NL','nl','Dutch',{
+  phon:['ui eu g','Vowels are heard in short words, most consonants are said with a.','zie:/i/ ie:vowel|pit:/ɪ/ short i:vowel|zee:/eː/ ee:vowel|pet:/ɛ/ short e:vowel|la:/aː/ aa:vowel|pat:/ɑ/ short a:vowel|zo:/oː/ oo:vowel|pot:/ɔ/ short o:vowel|moe:/u/ oe:vowel|nu:/y/ uu:vowel|put:/ʏ/ short u:vowel|neus:/øː/ eu:vowel|bij:/ɛi/ ij, ei:vowel|ui:/œy/ ui:vowel|kou:/ʌu/ ou, au:vowel|pa:/p/:stop|ba:/b/:stop|ta:/t/:stop|da:/d/:stop|ka:/k/:stop|fa:/f/:fric|va:/v/:fric|sa:/s/:fric|za:/z/:fric|sja:/ʃ/ sj:fric|ga:/ɣ/ g, ch:fric|ha:/h/:fric|ma:/m/:son|na:/n/:son|bang:/ŋ/ ng:son|ra:/r/:son|ja:/j/:son|wa:/ʋ/ w:son'],
+  kana:['huis · hoes','Sounds that English ears blur together: ui, eu, uu, oe and the Dutch g.','huis:œy|hoes:u|heus:øː|hees:eː / boer:u|buur:yː|beer:ɪː|boor:oː / bij:ɛi|bui:œy|bouw:ʌu|boei:ui / leuk:øː|luik:œy|look:oː|lijk:ɛi / vuur:yː|voer:u|veer:ɪː|voor:oː / deur:øː|duur:yː|door:oː|dier:iː / put:ʏ|pit:ɪ|pet:ɛ|pot:ɔ / zie:i|zee:eː|zo:oː|zij:ɛi / fa:f|va:v|wa:ʋ|ba:b / sa:s|za:z|sja:ʃ|ta:t / ga:ɣ|ha:h|ka:k|ra:r / la:l|ra:r|da:d|na:n'],
+  pairs:['Long and short vowels','man · maan','Pairs where one vowel changes the word.','man:man (short a):man|maan:maan (long a):moon / bom:bom (short o):bomb|boom:boom (long o):tree / tak:tak (short a):branch|taak:taak (long a):task / bot:bot (short o):bone|boot:boot (long o):boat / zon:zon (short o):sun|zoon:zoon (long o):son / vis:vis (short i):fish|vies:vies (ie):dirty / rok:rok (short o):skirt|rook:rook (long o):smoke / ram:ram (short a):ram|raam:raam (long a):window / muur:muur (uu):wall|moer:moer (oe):nut (for a bolt) / buur:buur (uu):neighbor|boer:boer (oe):farmer / zin:zin (short i):sentence|zien:zien (ie):see / vel:vel (short e):sheet|veel:veel (long e):much / lat:lat (short a):slat|laat:laat (long a):late'],
+  num:'3.456',
+  words:`het water|eten|drinken|gaan|komen|zien|luisteren|spreken|lezen|schrijven|kopen|slapen|wakker worden|de ochtend|de middag|de nacht|gisteren|morgen|nu|het station|de winkel|de school|het bedrijf|het huis|de trein|de auto|de vriend|de leraar|het boek|het geld|de brief|het werk|de vrije dag|de regen|het weer|koud|heet|duur|goedkoop|groot|klein|nieuw|oud|lekker|moeilijk|aardig|snel|langzaam|rechts|links|boven|onder|binnen|buiten|de maaltijd|de vis|het vlees|de groenten|het medicijn|het ziekenhuis|de telefoon|de naam|de tijd`,
+  phrases:`water drinken|water, alstublieft|er is geen water|thee drinken
+  |naar het station gaan|van het station komen|naar de winkel gaan|waar is het station?
+  |ik ga morgen|ik ben gisteren gegaan|ik kom morgen|ik ga vandaag niet
+  |hoeveel kost dit?|wat is dat?|deze, alstublieft|wie is dat?
+  |ontbijten|avondeten maken|ik heb geluncht|ik eet niet
+  |in de trein stappen|uit de trein stappen|een auto besturen|de trein was te laat
+  |een boek lezen|een boek kopen|een brief schrijven|de krant lezen
+  |een moment, alstublieft|nog een keer, alstublieft|langzamer, alstublieft|ik begrijp een beetje
+  |het is koud vandaag|het is heet vandaag|morgen gaat het regenen|het was koud gisteren
+  |een vriend ontmoeten|met een vriend praten|de leraar iets vragen|een vriend bellen`,
+  sentences:`Ik drink elke ochtend koffie|Ik drink elke avond thee|Ik heb gisteren koffie gedronken|Ik drink geen koffie
+  |Is het station ver van hier?|Het station is hier dichtbij|Het ziekenhuis is ver van hier|Het is tien minuten lopen naar het station
+  |Morgen kijk ik een film met een vriend|Gisteren heb ik een film gekeken met een vriend|Morgen kijk ik alleen een film|Morgen eet ik met een vriend
+  |Hoeveel kost deze appel?|Deze appel is erg lekker|Die appel daar is duur|Drie appels, alstublieft
+  |Hoe laat komt de trein?|De trein komt om drie uur|Hoe laat vertrekt de bus?|De trein was tien minuten te laat
+  |Ik begrijp een beetje Nederlands|Ik begrijp helemaal geen Nederlands|Ik spreek een beetje Engels|Ik leer Nederlands
+  |Het regent vandaag|Morgen gaat het waarschijnlijk sneeuwen|Gisteren heeft het geregend|Lekker weer vandaag, hè?
+  |Waar is het toilet?|Het toilet is daar|Waar is de uitgang?|De ingang is hier
+  |Wat ga je dit weekend doen?|Dit weekend rust ik thuis uit|Vorig weekend ben ik gaan winkelen|Ik tennis elke week
+  |Mijn oudere zus is lerares|Mijn oudere broer is arts|De oudere zus van mijn vriend is lerares|Mijn moeder werkt op kantoor`}),
+ 'sv-SE':STD('Swedish','sv-SE','sv','Swedish',{
+  phon:['å sj tj','Most consonants are said with a; sj, tj and the r blends are heard in words.','a:/ɑː/ a:vowel|e:/eː/ e:vowel|i:/iː/ i:vowel|o:/uː/ o:vowel|u:/ʉː/ u:vowel|y:/yː/ y:vowel|å:/oː/ å:vowel|ä:/ɛː/ ä:vowel|ö:/øː/ ö:vowel|pa:/p/:stop|ba:/b/:stop|ta:/t/:stop|da:/d/:stop|ka:/k/:stop|ga:/g/:stop|bord:/ɖ/ rd:stop|fa:/f/:fric|va:/v/:fric|sa:/s/:fric|sju:/ɧ/ sj, sk:fric|tjugo:/ɕ/ tj, k:fric|fors:/ʂ/ rs:fric|ha:/h/:fric|ma:/m/:son|na:/n/:son|ring:/ŋ/ ng:son|barn:/ɳ/ rn:son|la:/l/:son|ra:/r/:son|ja:/j/:son'],
+  kana:['sj · tj','Sounds that English ears blur together: u, y and ö, the sj and tj sounds, and the r blends.','i:iː|y:yː|u:ʉː|ö:øː / a:ɑː|å:oː|o:uː|ä:ɛː / e:eː|ä:ɛː|i:iː|ö:øː / skära:ɧ|kära:ɕ|lära:l|bära:b / sjö:ɧ|kö:k|snö:sn|dö:d / ny:yː|nu:ʉː|ni:iː|nå:oː / sy:yː|så:oː|se:eː|sa:ɑː / bord:ɖ|bod:d|båt:oːt|bor:r / kors:ʂ|kos:s|korn:ɳ|kort:ʈ / pa:p|ba:b|fa:f|va:v / ta:t|da:d|na:n|la:l / ka:k|ga:g|ha:h|ja:j'],
+  pairs:['Long and short vowels','glas · glass','Pairs where a long or short vowel changes the word.','glas:glas (long a):glass|glass:glass (short a):ice cream / ful:ful (long u):ugly|full:full (short u):full / tak:tak (long a):roof|tack:tack (short a):thanks / vila:vila (long i):rest|villa:villa (short i):house / mat:mat (long a):food|matt:matt (short a):weak / sil:sil (long i):strainer|sill:sill (short i):herring / kal:kal (long a):bald|kall:kall (short a):cold / väg:väg (long ä):road|vägg:vägg (short ä):wall / hat:hat (long a):hatred|hatt:hatt (short a):hat / lam:lam (long a):lame|lamm:lamm (short a):lamb / tal:tal (long a):speech|tall:tall (short a):pine tree / läka:läka (long ä):heal|läcka:läcka (short ä):leak / håla:håla (long å):cave|hålla:hålla (short å):hold'],
+  num:'3 456',
+  words:`vatten|äta|dricka|gå|komma|se|lyssna|tala|läsa|skriva|köpa|sova|vakna|morgon|mitt på dagen|natt|i går|i morgon|nu|station|affär|skola|företag|hus|tåg|bil|vän|lärare|bok|pengar|brev|arbete|ledig dag|regn|väder|kall|het|dyr|billig|stor|liten|ny|gammal|god|svår|snäll|snabb|långsam|höger|vänster|ovanför|nedanför|inne|ute|måltid|fisk|kött|grönsaker|medicin|sjukhus|telefon|namn|tid`,
+  phrases:`dricka vatten|vatten, tack|det finns inget vatten|dricka te
+  |gå till stationen|komma från stationen|gå till affären|var är stationen?
+  |jag går i morgon|jag gick i går|jag kommer i morgon|jag går inte i dag
+  |vad kostar det här?|vad är det där?|den här, tack|vem är det där?
+  |äta frukost|laga middag|jag åt lunch|jag äter inte
+  |stiga på tåget|stiga av tåget|köra bil|tåget var försenat
+  |läsa en bok|köpa en bok|skriva ett brev|läsa tidningen
+  |ett ögonblick, tack|en gång till, tack|långsammare, tack|jag förstår lite
+  |det är kallt i dag|det är varmt i dag|det blir regn i morgon|det var kallt i går
+  |träffa en vän|prata med en vän|fråga läraren|ringa en vän`,
+  sentences:`Jag dricker kaffe varje morgon|Jag dricker te varje kväll|Jag drack kaffe i går|Jag dricker inte kaffe
+  |Är stationen långt härifrån?|Stationen är nära härifrån|Sjukhuset är långt härifrån|Det är tio minuters promenad till stationen
+  |I morgon ska jag se en film med en vän|I går såg jag en film med en vän|I morgon ska jag se en film ensam|I morgon ska jag äta med en vän
+  |Vad kostar det här äpplet?|Det här äpplet är jättegott|Det där äpplet är dyrt|Tre äpplen, tack
+  |När kommer tåget?|Tåget kommer klockan tre|När går bussen?|Tåget var tio minuter försenat
+  |Jag förstår lite svenska|Jag förstår ingen svenska alls|Jag talar lite engelska|Jag studerar svenska
+  |Det regnar i dag|Det snöar nog i morgon|Det regnade i går|Fint väder i dag, eller hur?
+  |Var är toaletten?|Toaletten är där borta|Var är utgången?|Ingången är här
+  |Vad ska du göra i helgen?|I helgen ska jag vila hemma|Förra helgen var jag ute och handlade|Jag spelar tennis varje vecka
+  |Min storasyster är lärare|Min storebror är läkare|Min väns storasyster är lärare|Min mamma arbetar på kontor`}),
+ 'da-DK':STD('Danish','da-DK','da','Danish',{
+  phon:['æ ø å','Most consonants are said with a; the soft d and ng are heard in words.','a:/æː/ a:vowel|e:/eː/ e:vowel|i:/iː/ i:vowel|o:/oː/ o:vowel|u:/uː/ u:vowel|y:/yː/ y:vowel|æ:/ɛː/ æ:vowel|ø:/øː/ ø:vowel|å:/ɔː/ å:vowel|pa:/pʰ/ p:stop|ba:/b/ b:stop|ta:/tʰ/ t:stop|da:/d/ d:stop|ka:/kʰ/ k:stop|ga:/g/ g:stop|fa:/f/:fric|va:/v/:fric|sa:/s/:fric|sja:/ɕ/ sj:fric|ha:/h/:fric|ma:/m/:son|na:/n/:son|lang:/ŋ/ ng:son|la:/l/:son|mad:/ð/ soft d:son|ra:/ʁ/ r:son|ja:/j/:son'],
+  kana:['mad · mand','Sounds that English ears blur together: the many Danish vowels, the soft d and the r.','e:eː|æ:ɛː|i:iː|a:æː / ø:øː|y:yː|å:ɔː|o:oː / u:uː|o:oː|y:yː|å:ɔː / pa:pʰ|ba:b|ta:tʰ|da:d / ka:kʰ|ga:g|ha:h|ta:tʰ / mad:ð|mand:n|mat:t|mal:l / gade:ð|gale:l|gave:v|gabe:b / sy:yː|se:eː|så:ɔː|sø:øː / ny:yː|nu:uː|ni:iː|nå:ɔː / sja:ɕ|sa:s|ja:j|ha:h / ra:ʁ|la:l|ga:g|ha:h / fa:f|va:v|pa:pʰ|ma:m'],
+  pairs:['Vowel and stød pairs','hun · hund','Pairs where one vowel, or the catch in the voice called stød, changes the word.','hun:hun:she|hund:hund (stød):dog / mor:mor:mother|mord:mord (stød):murder / man:man:one, you|mand:mand (stød):man / bil:bil (long i):car|bille:bille (short i):beetle / lyse:lyse (y):bright|løse:løse (ø):loose / kone:kone (long o):wife|kunne:kunne (short u):could / pæn:pæn (long æ):nice|pen:pen (short e):pen / sol:sol (o):sun|sål:sål (å):sole / lige:lige (long i):equal|ligge:ligge (short i):lie down / læse:læse (long æ):read|læsse:læsse (short æ):load / hele:hele:whole|hælde:hælde:pour / nu:nu (u):now|ny:ny (y):new / by:by (y):town|bi:bi (i):bee'],
+  num:'3.456',
+  words:`vand|spise|drikke|gå|komme|se|lytte|tale|læse|skrive|købe|sove|vågne|morgen|middag|nat|i går|i morgen|nu|station|butik|skole|firma|hus|tog|bil|ven|lærer|bog|penge|brev|arbejde|fridag|regn|vejr|kold|varm|dyr|billig|stor|lille|ny|gammel|lækker|svær|venlig|hurtig|langsom|højre|venstre|ovenover|nedenunder|indenfor|udenfor|måltid|fisk|kød|grøntsager|medicin|hospital|telefon|navn|tid`,
+  phrases:`drikke vand|vand, tak|der er ikke noget vand|drikke te
+  |gå til stationen|komme fra stationen|gå til butikken|hvor er stationen?
+  |jeg går i morgen|jeg gik i går|jeg kommer i morgen|jeg går ikke i dag
+  |hvad koster den her?|hvad er det?|den her, tak|hvem er det?
+  |spise morgenmad|lave aftensmad|jeg spiste frokost|jeg spiser ikke
+  |stige på toget|stige af toget|køre bil|toget var forsinket
+  |læse en bog|købe en bog|skrive et brev|læse avisen
+  |et øjeblik, tak|en gang til, tak|langsommere, tak|jeg forstår lidt
+  |det er koldt i dag|det er varmt i dag|det bliver regn i morgen|det var koldt i går
+  |møde en ven|tale med en ven|spørge læreren|ringe til en ven`,
+  sentences:`Jeg drikker kaffe hver morgen|Jeg drikker te hver aften|Jeg drak kaffe i går|Jeg drikker ikke kaffe
+  |Er stationen langt herfra?|Stationen er tæt på her|Hospitalet er langt herfra|Der er ti minutters gang til stationen
+  |I morgen skal jeg se en film med en ven|I går så jeg en film med en ven|I morgen skal jeg se en film alene|I morgen skal jeg spise med en ven
+  |Hvad koster det her æble?|Det her æble smager rigtig godt|Æblet derovre er dyrt|Tre æbler, tak
+  |Hvornår kommer toget?|Toget kommer klokken tre|Hvornår kører bussen?|Toget var ti minutter forsinket
+  |Jeg forstår lidt dansk|Jeg forstår slet ikke dansk|Jeg taler lidt engelsk|Jeg er ved at lære dansk
+  |Det regner i dag|Det sner nok i morgen|Det regnede i går|Dejligt vejr i dag, ikke?
+  |Hvor er toilettet?|Toilettet er derovre|Hvor er udgangen?|Indgangen er her
+  |Hvad skal du lave i weekenden?|I weekenden skal jeg slappe af derhjemme|Sidste weekend var jeg ude at handle|Jeg spiller tennis hver uge
+  |Min storesøster er lærer|Min storebror er læge|Min vens storesøster er lærer|Min mor arbejder på kontor`}),
+ 'fi-FI':STD('Finnish','fi-FI','fi','Finnish',{
+  phon:['ä ö y','Consonants are said with a; diphthongs and ng are heard in words.','a:/ɑ/ a:vowel|e:/e/ e:vowel|i:/i/ i:vowel|o:/o/ o:vowel|u:/u/ u:vowel|y:/y/ y:vowel|ä:/æ/ ä:vowel|ö:/ø/ ö:vowel|tie:/ie/ ie:vowel|suo:/uo/ uo:vowel|yö:/yø/ yö:vowel|pa:/p/:stop|ta:/t/:stop|ka:/k/:stop|da:/d/:stop|sa:/s/:fric|ha:/h/:fric|fa:/f/:fric|va:/ʋ/ v:fric|ma:/m/:son|na:/n/:son|kengät:/ŋ/ ng:son|la:/l/:son|ra:/r/:son|ja:/j/:son'],
+  kana:['a · ä','Sounds that English ears blur together: a and ä, o and ö, u and y, and the diphthongs.','a:ɑ|ä:æ|e:e|o:o / u:u|y:y|i:i|ö:ø / saa:ɑː|sää:æː|suu:uː|syy:yː / puu:uː|pyy:yː|pää:æː|pii:iː / tuo:uo|tie:ie|työ:yø|tee:eː / yö:yø|yli:y|öljy:ø|ei:ei / jää:æː|jaa:ɑː|joo:oː|jo:o / sa:sɑ|sä:sæ|so:so|sö:sø / pa:p|ta:t|ka:k|ha:h / ra:r|la:l|da:d|na:n / va:ʋ|ja:j|fa:f|ma:m'],
+  pairs:['Long, short and doubled sounds','tuli · tuuli','Pairs where one held vowel or consonant changes the word.','tuli:tuli (short u):fire|tuuli:tuuli (long u):wind / tapaa:tapaa (single p):meets|tappaa:tappaa (double p):kills / kuka:kuka (single k):who|kukka:kukka (double k):flower / mato:mato (single t):worm|matto:matto (double t):rug / muta:muta (single t):mud|mutta:mutta (double t):but / takka:takka (short a):fireplace|taakka:taakka (long a):burden / kisa:kisa (single s):contest|kissa:kissa (double s):cat / laki:laki (single k):law|lakki:lakki (double k):cap / sika:sika (short i):pig|siika:siika (long i):whitefish / lima:lima (short i):slime|liima:liima (long i):glue / tili:tili (short i):account|tiili:tiili (long i):brick / vara:vara (short a):reserve|vaara:vaara (long a):danger / pala:pala (short ending):piece|palaa:palaa (long ending):burns'],
+  num:'3 456',
+  words:`vesi|syödä|juoda|mennä|tulla|nähdä|kuunnella|puhua|lukea|kirjoittaa|ostaa|nukkua|herätä|aamu|keskipäivä|yö|eilen|huomenna|nyt|asema|kauppa|koulu|yritys|talo|juna|auto|ystävä|opettaja|kirja|raha|kirje|työ|vapaapäivä|sade|sää|kylmä|kuuma|kallis|halpa|iso|pieni|uusi|vanha|herkullinen|vaikea|ystävällinen|nopea|hidas|oikea|vasen|yläpuolella|alapuolella|sisällä|ulkona|ateria|kala|liha|vihannekset|lääke|sairaala|puhelin|nimi|aika`,
+  phrases:`juoda vettä|vettä, kiitos|vettä ei ole|juoda teetä
+  |mennä asemalle|tulla asemalta|mennä kauppaan|missä asema on?
+  |menen huomenna|menin eilen|tulen huomenna|en mene tänään
+  |paljonko tämä maksaa?|mikä tuo on?|tämä, kiitos|kuka tuo on?
+  |syödä aamiaista|laittaa illallista|söin lounasta|en syö
+  |nousta junaan|nousta junasta|ajaa autoa|juna oli myöhässä
+  |lukea kirjaa|ostaa kirja|kirjoittaa kirje|lukea sanomalehteä
+  |odottakaa hetki|vielä kerran, kiitos|hitaammin, kiitos|ymmärrän vähän
+  |tänään on kylmä|tänään on kuuma|huomenna sataa|eilen oli kylmä
+  |tavata ystävä|puhua ystävän kanssa|kysyä opettajalta|soittaa ystävälle`,
+  sentences:`Juon kahvia joka aamu|Juon teetä joka ilta|Join eilen kahvia|En juo kahvia
+  |Onko asema kaukana täältä?|Asema on lähellä|Sairaala on kaukana täältä|Asemalle kävelee kymmenessä minuutissa
+  |Huomenna katson elokuvan ystävän kanssa|Eilen katsoin elokuvan ystävän kanssa|Huomenna katson elokuvan yksin|Huomenna syön ystävän kanssa
+  |Paljonko tämä omena maksaa?|Tämä omena on todella hyvä|Tuo omena on kallis|Kolme omenaa, kiitos
+  |Mihin aikaan juna tulee?|Juna tulee kello kolme|Mihin aikaan bussi lähtee?|Juna oli kymmenen minuuttia myöhässä
+  |Ymmärrän vähän suomea|En ymmärrä suomea ollenkaan|Puhun vähän englantia|Opiskelen suomea
+  |Tänään sataa vettä|Huomenna sataa varmaan lunta|Eilen satoi vettä|Kaunis ilma tänään, eikö olekin?
+  |Missä vessa on?|Vessa on tuolla|Missä uloskäynti on?|Sisäänkäynti on täällä
+  |Mitä teet tänä viikonloppuna?|Tänä viikonloppuna lepään kotona|Viime viikonloppuna kävin ostoksilla|Pelaan tennistä joka viikko
+  |Isosiskoni on opettaja|Isoveljeni on lääkäri|Ystäväni isosisko on opettaja|Äitini työskentelee toimistossa`}),
+ 'pl-PL':STD('Polish','pl-PL','pl','Polish',{
+  phon:['sz ś cz ć','Consonants are said with a.','a:/a/ a:vowel|e:/ɛ/ e:vowel|i:/i/ i:vowel|y:/ɨ/ y:vowel|o:/ɔ/ o:vowel|u:/u/ u, ó:vowel|ą:/ɔ̃/ ą:vowel|ę:/ɛ̃/ ę:vowel|pa:/p/:stop|ba:/b/:stop|ta:/t/:stop|da:/d/:stop|ka:/k/:stop|ga:/g/:stop|fa:/f/:fric|wa:/v/ w:fric|cha:/x/ ch, h:fric|sa:/s/ s:hiss|za:/z/ z:hiss|sza:/ʂ/ sz:hiss|ża:/ʐ/ ż, rz:hiss|sia:/ɕ/ ś, si:hiss|zia:/ʑ/ ź, zi:hiss|ca:/ts/ c:affr|dza:/dz/ dz:affr|cza:/tʂ/ cz:affr|dża:/dʐ/ dż:affr|cia:/tɕ/ ć, ci:affr|dzia:/dʑ/ dź, dzi:affr|ma:/m/:son|na:/n/:son|nia:/ɲ/ ń, ni:son|la:/l/ l:son|ła:/w/ ł:son|ra:/r/:son|ja:/j/:son'],
+  kana:['sz · ś','Sounds that English ears blur together: the hard sz, ż, cz and the soft ś, ź, ć.','sa:s|sza:ʂ|sia:ɕ|cha:x / za:z|ża:ʐ|zia:ʑ|dza:dz / ca:ts|cza:tʂ|cia:tɕ|ta:t / dza:dz|dża:dʐ|dzia:dʑ|da:d / cza:tʂ|dża:dʐ|sza:ʂ|ża:ʐ / cia:tɕ|dzia:dʑ|sia:ɕ|zia:ʑ / i:i|y:ɨ|e:ɛ|u:u / ą:ɔ̃|ę:ɛ̃|o:ɔ|e:ɛ / na:n|nia:ɲ|ma:m|mia:mj / la:l|ła:w|ra:r|ja:j / pa:p|ba:b|fa:f|wa:v / ka:k|ga:g|cha:x|ta:t'],
+  pairs:['Hard and soft pairs','kasa · kasza','Pairs where one consonant or vowel changes the word.','kasa:kasa [s]:cash desk|kasza:kasza [ʂ]:groats / być:być [ɨ]:to be|bić:bić [i]:to beat / prosię:prosię [ɕ]:piglet|proszę:proszę [ʂ]:please / wieś:wieś [ɕ]:village|wiesz:wiesz [ʂ]:you know / mysz:mysz [ʂ]:mouse|miś:miś [ɕ]:teddy bear / syn:syn [ɨ]:son|sen:sen [ɛ]:dream / nos:nos [s]:nose|noś:noś [ɕ]:carry! / buty:buty [t]:shoes|budy:budy [d]:kennels / los:los [l]:fate|łoś:łoś [w]:elk / laska:laska [l]:cane|łaska:łaska [w]:grace / zęby:zęby [z]:teeth|żeby:żeby [ʐ]:so that / sześć:sześć [ʂ]:six|cześć:cześć [tʂ]:hi / czy:czy [tʂ]:whether|trzy:trzy [tʂʂ]:three'],
+  num:'3 456',
+  words:`woda|jeść|pić|iść|przychodzić|widzieć|słuchać|mówić|czytać|pisać|kupować|spać|budzić się|rano|południe|noc|wczoraj|jutro|teraz|stacja|sklep|szkoła|firma|dom|pociąg|samochód|przyjaciel|nauczyciel|książka|pieniądze|list|praca|dzień wolny|deszcz|pogoda|zimny|gorący|drogi|tani|duży|mały|nowy|stary|smaczny|trudny|miły|szybki|wolny|prawo|lewo|nad|pod|wewnątrz|na zewnątrz|posiłek|ryba|mięso|warzywa|lekarstwo|szpital|telefon|imię|czas`,
+  phrases:`pić wodę|poproszę wodę|nie ma wody|pić herbatę
+  |iść na stację|iść ze stacji|iść do sklepu|gdzie jest stacja?
+  |pójdę jutro|poszedłem wczoraj|przyjdę jutro|dzisiaj nie pójdę
+  |ile to kosztuje?|co to jest?|poproszę to|kto to jest?
+  |jeść śniadanie|robić kolację|zjadłem obiad|nie jem
+  |wsiadać do pociągu|wysiadać z pociągu|prowadzić samochód|pociąg się spóźnił
+  |czytać książkę|kupić książkę|pisać list|czytać gazetę
+  |chwileczkę, proszę|jeszcze raz, proszę|proszę mówić wolniej|trochę rozumiem
+  |dzisiaj jest zimno|dzisiaj jest gorąco|jutro będzie padać|wczoraj było zimno
+  |spotkać przyjaciela|rozmawiać z przyjacielem|zapytać nauczyciela|zadzwonić do przyjaciela`,
+  sentences:`Piję kawę każdego ranka|Piję herbatę każdego wieczoru|Wczoraj piłem kawę|Nie piję kawy
+  |Czy stacja jest daleko stąd?|Stacja jest blisko stąd|Szpital jest daleko stąd|Do stacji jest dziesięć minut pieszo
+  |Jutro obejrzę film z przyjacielem|Wczoraj obejrzałem film z przyjacielem|Jutro obejrzę film sam|Jutro zjem z przyjacielem
+  |Ile kosztuje to jabłko?|To jabłko jest bardzo smaczne|Tamto jabłko jest drogie|Poproszę trzy jabłka
+  |O której przyjeżdża pociąg?|Pociąg przyjeżdża o trzeciej|O której odjeżdża autobus?|Pociąg spóźnił się dziesięć minut
+  |Trochę rozumiem po polsku|Zupełnie nie rozumiem po polsku|Mówię trochę po angielsku|Uczę się polskiego
+  |Dzisiaj pada deszcz|Jutro pewnie będzie padać śnieg|Wczoraj padał deszcz|Ładna dziś pogoda, prawda?
+  |Gdzie jest toaleta?|Toaleta jest tam|Gdzie jest wyjście?|Wejście jest tutaj
+  |Co robisz w ten weekend?|W ten weekend odpocznę w domu|W zeszły weekend byłem na zakupach|Gram w tenisa co tydzień
+  |Moja starsza siostra jest nauczycielką|Mój starszy brat jest lekarzem|Starsza siostra mojego przyjaciela jest nauczycielką|Moja mama pracuje w biurze`}),
+ 'cs-CZ':STD('Czech','cs-CZ','cs','Czech',{
+  phon:['ř ď ch','Consonants are said with a.','a:/a/ a:vowel|e:/ɛ/ e:vowel|i:/ɪ/ i, y:vowel|o:/o/ o:vowel|u:/u/ u:vowel|á:/aː/ á:vowel|é:/ɛː/ é:vowel|í:/iː/ í, ý:vowel|ó:/oː/ ó:vowel|ú:/uː/ ú, ů:vowel|ou:/ou/ ou:vowel|pa:/p/:stop|ba:/b/:stop|ta:/t/:stop|da:/d/:stop|ťa:/c/ ť:stop|ďa:/ɟ/ ď:stop|ka:/k/:stop|ga:/g/:stop|fa:/f/:fric|va:/v/:fric|ha:/ɦ/ h:fric|cha:/x/ ch:fric|sa:/s/:hiss|za:/z/:hiss|ša:/ʃ/ š:hiss|ža:/ʒ/ ž:hiss|ca:/ts/ c:hiss|ča:/tʃ/ č:hiss|řa:/r̝/ ř:hiss|ma:/m/:son|na:/n/:son|ňa:/ɲ/ ň:son|la:/l/:son|ra:/r/:son|ja:/j/:son'],
+  kana:['ř · ž','Sounds that English ears blur together: ř, the soft ť, ď, ň, h and ch, and vowel length.','ra:r|řa:r̝|ža:ʒ|ša:ʃ / ta:t|ťa:c|ča:tʃ|ca:ts / da:d|ďa:ɟ|ta:t|ťa:c / na:n|ňa:ɲ|ma:m|ja:j / ha:ɦ|cha:x|ka:k|ga:g / sa:s|ša:ʃ|ca:ts|ča:tʃ / za:z|ža:ʒ|sa:s|ša:ʃ / a:a|á:aː|e:ɛ|é:ɛː / i:ɪ|í:iː|e:ɛ|é:ɛː / u:u|ú:uː|o:o|ou:ou / pa:p|ba:b|fa:f|va:v / la:l|ra:r|řa:r̝|ja:j'],
+  pairs:['Long and short vowels','byt · být','Pairs where vowel length or one consonant changes the word.','byt:byt (short y):apartment|být:být (long ý):to be / dal:dal (short a):he gave|dál:dál (long á):farther / pas:pas (short a):passport|pás:pás (long á):belt / rada:rada (short a):advice|ráda:ráda (long á):gladly (said by a woman) / vila:vila (short i):villa|víla:víla (long í):fairy / žila:žila (short i):she lived|žíla:žíla (long í):vein / mile:mile (short i):kindly|míle:míle (long í):mile / dráha:DRÁ-ha (long first):track|drahá:dra-HÁ (long last):expensive / nosy:nosy (short y):noses|nosí:nosí (long í):he carries / hlad:hlad [ɦ]:hunger|chlad:chlad [x]:chill / miska:miska [s]:bowl|myška:myška [ʃ]:little mouse / kos:kos [s]:blackbird|koš:koš [ʃ]:basket'],
+  num:'3 456',
+  words:`voda|jíst|pít|jít|přijít|vidět|poslouchat|mluvit|číst|psát|koupit|spát|vzbudit se|ráno|poledne|noc|včera|zítra|teď|nádraží|obchod|škola|firma|dům|vlak|auto|přítel|učitel|kniha|peníze|dopis|práce|volný den|déšť|počasí|studený|horký|drahý|levný|velký|malý|nový|starý|chutný|těžký|milý|rychlý|pomalý|vpravo|vlevo|nahoře|dole|uvnitř|venku|jídlo|ryba|maso|zelenina|lék|nemocnice|telefon|jméno|čas`,
+  phrases:`pít vodu|vodu, prosím|není tu voda|pít čaj
+  |jít na nádraží|jít z nádraží|jít do obchodu|kde je nádraží?
+  |půjdu zítra|šel jsem včera|přijdu zítra|dnes nepůjdu
+  |kolik to stojí?|co to je?|tohle, prosím|kdo to je?
+  |jíst snídani|vařit večeři|obědval jsem|nejím
+  |nastoupit do vlaku|vystoupit z vlaku|řídit auto|vlak měl zpoždění
+  |číst knihu|koupit knihu|psát dopis|číst noviny
+  |moment, prosím|ještě jednou, prosím|pomaleji, prosím|trochu rozumím
+  |dnes je zima|dnes je horko|zítra bude pršet|včera byla zima
+  |potkat přítele|mluvit s přítelem|zeptat se učitele|zavolat příteli`,
+  sentences:`Každé ráno piju kávu|Každý večer piju čaj|Včera jsem pil kávu|Nepiju kávu
+  |Je nádraží daleko odsud?|Nádraží je blízko odsud|Nemocnice je daleko odsud|Na nádraží je to deset minut pěšky
+  |Zítra se podívám na film s přítelem|Včera jsem se díval na film s přítelem|Zítra se podívám na film sám|Zítra budu jíst s přítelem
+  |Kolik stojí tohle jablko?|Tohle jablko je moc dobré|Tamto jablko je drahé|Tři jablka, prosím
+  |V kolik hodin přijede vlak?|Vlak přijede ve tři hodiny|V kolik hodin odjíždí autobus?|Vlak měl deset minut zpoždění
+  |Rozumím trochu česky|Vůbec nerozumím česky|Mluvím trochu anglicky|Učím se česky
+  |Dnes prší|Zítra bude asi sněžit|Včera pršelo|Dnes je hezky, že?
+  |Kde je toaleta?|Toaleta je tamhle|Kde je východ?|Vchod je tady
+  |Co budeš dělat o víkendu?|O víkendu budu odpočívat doma|Minulý víkend jsem byl nakupovat|Hraju tenis každý týden
+  |Moje starší sestra je učitelka|Můj starší bratr je lékař|Starší sestra mého přítele je učitelka|Moje máma pracuje v kanceláři`}),
+ 'sk-SK':STD('Slovak','sk-SK','sk','Slovak',{
+  phon:['ľ ô ch','Consonants are said with a.','a:/a/ a:vowel|e:/ɛ/ e:vowel|i:/i/ i, y:vowel|o:/ɔ/ o:vowel|u:/u/ u:vowel|á:/aː/ á:vowel|é:/ɛː/ é:vowel|í:/iː/ í, ý:vowel|ú:/uː/ ú:vowel|ô:/ʊɔ/ ô:vowel|pa:/p/:stop|ba:/b/:stop|ta:/t/:stop|da:/d/:stop|ťa:/c/ ť:stop|ďa:/ɟ/ ď:stop|ka:/k/:stop|ga:/g/:stop|fa:/f/:fric|va:/v/:fric|ha:/ɦ/ h:fric|cha:/x/ ch:fric|sa:/s/:hiss|za:/z/:hiss|ša:/ʃ/ š:hiss|ža:/ʒ/ ž:hiss|ca:/ts/ c:affr|ča:/tʃ/ č:affr|dza:/dz/ dz:affr|dža:/dʒ/ dž:affr|ma:/m/:son|na:/n/:son|ňa:/ɲ/ ň:son|la:/l/ l:son|ľa:/ʎ/ ľ:son|ra:/r/:son|ja:/j/:son'],
+  kana:['ľ · l','Sounds that English ears blur together: the soft ť, ď, ň, ľ, h and ch, and vowel length.','la:l|ľa:ʎ|ra:r|ja:j / ta:t|ťa:c|ča:tʃ|ca:ts / da:d|ďa:ɟ|dza:dz|dža:dʒ / na:n|ňa:ɲ|ma:m|ja:j / ha:ɦ|cha:x|ka:k|ga:g / sa:s|ša:ʃ|ca:ts|ča:tʃ / za:z|ža:ʒ|dza:dz|dža:dʒ / a:a|á:aː|e:ɛ|é:ɛː / i:i|í:iː|e:ɛ|é:ɛː / u:u|ú:uː|o:ɔ|ô:ʊɔ / pa:p|ba:b|fa:f|va:v / ža:ʒ|ša:ʃ|sa:s|za:z'],
+  pairs:['Long and short vowels','sud · súd','Pairs where vowel length or one consonant changes the word.','sud:sud (short u):barrel|súd:súd (long ú):court / vila:vila (short i):villa|víla:víla (long í):fairy / pas:pas (short a):passport|pás:pás (long á):belt / rad:rad (short a):row|rád:rád (long á):glad / krik:krik (short i):shout|krík:krík (long í):bush / mala:mala (short ending):she had|malá:malá (long ending):small / babka:babka (short a):granny|bábka:bábka (long á):puppet / latka:latka (short a):small slat|látka:látka (long á):fabric / byt:byt [t]:apartment|byť:byť [c]:although / hrad:hrad [t]:castle|hrať:hrať [c]:to play / hlad:hlad [ɦ]:hunger|chlad:chlad [x]:chill / kosa:kosa [s]:scythe|koza:koza [z]:goat / kos:kos [s]:blackbird|kôš:kôš [ô, ʃ]:basket'],
+  num:'3 456',
+  words:`voda|jesť|piť|ísť|prísť|vidieť|počúvať|hovoriť|čítať|písať|kúpiť|spať|zobudiť sa|ráno|poludnie|noc|včera|zajtra|teraz|stanica|obchod|škola|firma|dom|vlak|auto|priateľ|učiteľ|kniha|peniaze|list|práca|voľný deň|dážď|počasie|studený|horúci|drahý|lacný|veľký|malý|nový|starý|chutný|ťažký|milý|rýchly|pomalý|vpravo|vľavo|hore|dole|vnútri|vonku|jedlo|ryba|mäso|zelenina|liek|nemocnica|telefón|meno|čas`,
+  phrases:`piť vodu|vodu, prosím|nie je tu voda|piť čaj
+  |ísť na stanicu|ísť zo stanice|ísť do obchodu|kde je stanica?
+  |pôjdem zajtra|išiel som včera|prídem zajtra|dnes nepôjdem
+  |koľko to stojí?|čo to je?|toto, prosím|kto to je?
+  |jesť raňajky|variť večeru|obedoval som|nejem
+  |nastúpiť do vlaku|vystúpiť z vlaku|šoférovať auto|vlak meškal
+  |čítať knihu|kúpiť knihu|písať list|čítať noviny
+  |moment, prosím|ešte raz, prosím|pomalšie, prosím|trochu rozumiem
+  |dnes je zima|dnes je horúco|zajtra bude pršať|včera bola zima
+  |stretnúť priateľa|hovoriť s priateľom|opýtať sa učiteľa|zavolať priateľovi`,
+  sentences:`Každé ráno pijem kávu|Každý večer pijem čaj|Včera som pil kávu|Nepijem kávu
+  |Je stanica ďaleko odtiaľto?|Stanica je blízko odtiaľto|Nemocnica je ďaleko odtiaľto|Na stanicu je to desať minút pešo
+  |Zajtra si pozriem film s priateľom|Včera som si pozrel film s priateľom|Zajtra si pozriem film sám|Zajtra budem jesť s priateľom
+  |Koľko stojí toto jablko?|Toto jablko je veľmi chutné|Tamto jablko je drahé|Tri jablká, prosím
+  |O koľkej príde vlak?|Vlak príde o tretej|O koľkej odchádza autobus?|Vlak meškal desať minút
+  |Rozumiem trochu po slovensky|Vôbec nerozumiem po slovensky|Hovorím trochu po anglicky|Učím sa po slovensky
+  |Dnes prší|Zajtra bude asi snežiť|Včera pršalo|Dnes je pekne, však?
+  |Kde je toaleta?|Toaleta je tam|Kde je východ?|Vchod je tu
+  |Čo budeš robiť cez víkend?|Cez víkend budem oddychovať doma|Minulý víkend som bol nakupovať|Hrám tenis každý týždeň
+  |Moja staršia sestra je učiteľka|Môj starší brat je lekár|Staršia sestra môjho priateľa je učiteľka|Moja mama pracuje v kancelárii`}),
+ 'hr-HR':STD('Croatian','hr-HR','hr','Croatian',{
+  phon:['č ć đ','Consonants are said with a.','a:/a/ a:vowel|e:/e/ e:vowel|i:/i/ i:vowel|o:/o/ o:vowel|u:/u/ u:vowel|pa:/p/:stop|ba:/b/:stop|ta:/t/:stop|da:/d/:stop|ka:/k/:stop|ga:/g/:stop|fa:/f/:fric|va:/ʋ/ v:fric|ha:/x/ h:fric|sa:/s/:fric|za:/z/:fric|ša:/ʃ/ š:fric|ža:/ʒ/ ž:fric|ca:/ts/ c:affr|ča:/tʃ/ č:affr|ća:/tɕ/ ć:affr|dža:/dʒ/ dž:affr|đa:/dʑ/ đ:affr|ma:/m/:son|na:/n/:son|nja:/ɲ/ nj:son|la:/l/:son|lja:/ʎ/ lj:son|ra:/r/:son|ja:/j/:son'],
+  kana:['č · ć','Sounds that English ears blur together: č and ć, dž and đ, nj and lj.','ča:tʃ|ća:tɕ|ša:ʃ|ca:ts / dža:dʒ|đa:dʑ|ža:ʒ|ja:j / sa:s|ša:ʃ|za:z|ža:ʒ / na:n|nja:ɲ|ma:m|ja:j / la:l|lja:ʎ|ra:r|ja:j / nja:ɲ|lja:ʎ|đa:dʑ|ja:j / ča:tʃ|dža:dʒ|ća:tɕ|đa:dʑ / ha:x|ka:k|ga:g|fa:f / pa:p|ba:b|fa:f|va:ʋ / ta:t|da:d|ca:ts|za:z / a:a|e:e|i:i|o:o / u:u|o:o|i:i|e:e'],
+  pairs:['One-consonant pairs','đak · džak','Pairs where a single consonant changes the word.','đak:đak [dʑ]:pupil|džak:džak [dʒ]:sack / kuća:kuća [tɕ]:house|kuca:kuca [ts]:he knocks / kos:kos [s]:blackbird|koš:koš [ʃ]:basket / los:los [s]:elk|loš:loš [ʃ]:bad / kosa:kosa [s]:hair|koza:koza [z]:goat / sto:sto [s]:hundred|što:što [ʃ]:what / noć:noć [tɕ]:night|nož:nož [ʒ]:knife / suma:suma [s]:sum|šuma:šuma [ʃ]:forest / piti:piti [p]:to drink|biti:biti [b]:to be / sat:sat [t]:hour|sad:sad [d]:now / vrat:vrat [ʋ]:neck|brat:brat [b]:brother / luk:luk [k]:onion|lug:lug [g]:grove'],
+  num:'3.456',
+  words:`voda|jesti|piti|ići|doći|vidjeti|slušati|govoriti|čitati|pisati|kupiti|spavati|probuditi se|jutro|podne|noć|jučer|sutra|sada|kolodvor|trgovina|škola|tvrtka|kuća|vlak|auto|prijatelj|učitelj|knjiga|novac|pismo|posao|slobodan dan|kiša|vremenska prognoza:weather forecast|hladno|vruće|skupo|jeftino|velik|malen|nov|star|ukusno|teško|ljubazan|brz|spor|desno|lijevo|iznad|ispod|unutra|vani|obrok|riba|meso|povrće|lijek|bolnica|telefon|ime|vrijeme`,
+  phrases:`piti vodu|vodu, molim|nema vode|piti čaj
+  |ići na kolodvor|doći s kolodvora|ići u trgovinu|gdje je kolodvor?
+  |idem sutra|išao sam jučer|dolazim sutra|danas ne idem
+  |koliko ovo košta?|što je to?|ovo, molim|tko je to?
+  |jesti doručak|pripremati večeru|ručao sam|ne jedem
+  |ući u vlak|izaći iz vlaka|voziti auto|vlak je kasnio
+  |čitati knjigu|kupiti knjigu|pisati pismo|čitati novine
+  |trenutak, molim|još jednom, molim|sporije, molim|malo razumijem
+  |danas je hladno|danas je vruće|sutra će padati kiša|jučer je bilo hladno
+  |sresti prijatelja|razgovarati s prijateljem|pitati učitelja|nazvati prijatelja`,
+  sentences:`Pijem kavu svako jutro|Pijem čaj svaku večer|Jučer sam pio kavu|Ne pijem kavu
+  |Je li kolodvor daleko odavde?|Kolodvor je blizu|Bolnica je daleko odavde|Do kolodvora ima deset minuta hoda
+  |Sutra ću gledati film s prijateljem|Jučer sam gledao film s prijateljem|Sutra ću gledati film sam|Sutra ću jesti s prijateljem
+  |Koliko košta ova jabuka?|Ova jabuka je jako ukusna|Ona jabuka je skupa|Tri jabuke, molim
+  |U koliko sati dolazi vlak?|Vlak dolazi u tri sata|U koliko sati polazi autobus?|Vlak je kasnio deset minuta
+  |Malo razumijem hrvatski|Uopće ne razumijem hrvatski|Malo govorim engleski|Učim hrvatski
+  |Danas pada kiša|Sutra će vjerojatno padati snijeg|Jučer je padala kiša|Danas je lijepo vrijeme, zar ne?
+  |Gdje je zahod?|Zahod je tamo|Gdje je izlaz?|Ulaz je ovdje
+  |Što ćeš raditi ovaj vikend?|Ovaj vikend ću se odmarati kod kuće|Prošli vikend sam išao u kupnju|Igram tenis svaki tjedan
+  |Moja starija sestra je učiteljica|Moj stariji brat je liječnik|Starija sestra mog prijatelja je učiteljica|Moja mama radi u uredu`}),
+ 'hu-HU':STD('Hungarian','hu-HU','hu','Hungarian',{
+  phon:['gy ő ű','Consonants are said with a.','a:/ɒ/ a:vowel|á:/aː/ á:vowel|e:/ɛ/ e:vowel|é:/eː/ é:vowel|i:/i/ i:vowel|í:/iː/ í:vowel|o:/o/ o:vowel|ó:/oː/ ó:vowel|ö:/ø/ ö:vowel|ő:/øː/ ő:vowel|u:/u/ u:vowel|ú:/uː/ ú:vowel|ü:/y/ ü:vowel|ű:/yː/ ű:vowel|pa:/p/:stop|ba:/b/:stop|ta:/t/:stop|da:/d/:stop|ka:/k/:stop|ga:/g/:stop|tya:/c/ ty:stop|gya:/ɟ/ gy:stop|fa:/f/:fric|va:/v/:fric|ha:/h/:fric|sza:/s/ sz:hiss|za:/z/ z:hiss|sa:/ʃ/ s:hiss|zsa:/ʒ/ zs:hiss|ca:/ts/ c:affr|csa:/tʃ/ cs:affr|dzsa:/dʒ/ dzs:affr|ma:/m/:son|na:/n/:son|nya:/ɲ/ ny:son|la:/l/:son|ra:/r/:son|ja:/j/ j, ly:son'],
+  kana:['s · sz','Sounds that English ears blur together: s and sz, gy and ty, and the front rounded vowels.','sa:ʃ|sza:s|csa:tʃ|ca:ts / zsa:ʒ|za:z|sa:ʃ|sza:s / gya:ɟ|tya:c|da:d|ta:t / csa:tʃ|dzsa:dʒ|tya:c|gya:ɟ / na:n|nya:ɲ|ma:m|ja:j / a:ɒ|á:aː|e:ɛ|é:eː / ö:ø|ü:y|o:o|u:u / ő:øː|ű:yː|ó:oː|ú:uː / í:iː|ű:yː|é:eː|ő:øː / pa:p|ba:b|fa:f|va:v / ka:k|ga:g|ha:h|ta:t / ja:j|la:l|ra:r|gya:ɟ'],
+  pairs:['Long and short vowels','kor · kór','Pairs where a long vowel or a doubled consonant changes the word.','kor:kor (short o):age|kór:kór (long ó):disease / kar:kar (a):arm|kár:kár (á):damage / var:var (a):sew|vár:vár (á):castle / hat:hat (a):six|hát:hát (á):well, back / tör:tör (short ö):breaks|tőr:tőr (long ő):dagger / kerek:kerek (e):round|kerék:kerék (é):wheel / bal:bal (a):left|bál:bál (á):ball (dance) / agy:agy (a):brain|ágy:ágy (á):bed / meg:meg (e):and|még:még (é):still / örült:örült (short ö):was glad|őrült:őrült (long ő):crazy / megy:megy (single gy):goes|meggy:meggy (double gy):sour cherry / kasza:kasza (single sz):scythe|kassza:kassza (double sz):cash desk / sor:sor (o):row|sör:sör (ö):beer'],
+  num:'3 456',
+  words:`víz|enni|inni|menni|jönni|látni|hallgatni|beszélni|olvasni|írni|venni|aludni|felébredni|reggel|dél|éjszaka|tegnap|holnap|most|állomás|bolt|iskola|cég|ház|vonat|autó|barát|tanár|könyv|pénz|levél|munka|szabadnap|eső|időjárás|hideg|forró|drága|olcsó|nagy|kicsi|új|régi|finom|nehéz|kedves|gyors|lassú|jobbra|balra|fent|lent|bent|kint|étkezés|hal|hús|zöldség|gyógyszer|kórház|telefon|név|idő`,
+  phrases:`vizet inni|vizet kérek|nincs víz|teát inni
+  |az állomásra menni|az állomásról jönni|a boltba menni|hol van az állomás?
+  |holnap megyek|tegnap mentem|holnap jövök|ma nem megyek
+  |mennyibe kerül ez?|mi az?|ezt kérem|ki az?
+  |reggelizni|vacsorát főzni|ebédeltem|nem eszem
+  |felszállni a vonatra|leszállni a vonatról|autót vezetni|késett a vonat
+  |könyvet olvasni|könyvet venni|levelet írni|újságot olvasni
+  |egy pillanat, kérem|még egyszer, kérem|lassabban, kérem|értek egy kicsit
+  |ma hideg van|ma meleg van|holnap esni fog|tegnap hideg volt
+  |találkozni egy baráttal|beszélgetni egy baráttal|megkérdezni a tanárt|felhívni egy barátot`,
+  sentences:`Minden reggel kávét iszom|Minden este teát iszom|Tegnap kávét ittam|Nem iszom kávét
+  |Messze van innen az állomás?|Az állomás közel van|A kórház messze van innen|Az állomás tíz perc gyalog
+  |Holnap megnézek egy filmet egy barátommal|Tegnap megnéztem egy filmet egy barátommal|Holnap egyedül nézek meg egy filmet|Holnap egy barátommal eszem
+  |Mennyibe kerül ez az alma?|Ez az alma nagyon finom|Az az alma drága|Három almát kérek
+  |Hány órakor jön a vonat?|A vonat három órakor jön|Hány órakor indul a busz?|A vonat tíz percet késett
+  |Értek egy kicsit magyarul|Egyáltalán nem értek magyarul|Beszélek egy kicsit angolul|Magyarul tanulok
+  |Ma esik az eső|Holnap valószínűleg havazni fog|Tegnap esett az eső|Szép idő van ma, ugye?
+  |Hol van a mosdó?|A mosdó ott van|Hol van a kijárat?|A bejárat itt van
+  |Mit csinálsz ezen a hétvégén?|Ezen a hétvégén otthon pihenek|Múlt hétvégén vásárolni voltam|Minden héten teniszezem
+  |A nővérem tanár|A bátyám orvos|A barátom nővére tanár|Az anyukám irodában dolgozik`}),
+ 'ro-RO':STD('Romanian','ro-RO','ro','Romanian',{
+  phon:['ă î ț','Most consonants are said with a.','a:/a/ a:vowel|e:/e/ e:vowel|i:/i/ i:vowel|o:/o/ o:vowel|u:/u/ u:vowel|ă:/ə/ ă:vowel|î:/ɨ/ î, â:vowel|pa:/p/:stop|ba:/b/:stop|ta:/t/:stop|da:/d/:stop|ca:/k/ c, ch:stop|ga:/g/ g, gh:stop|fa:/f/:fric|va:/v/:fric|sa:/s/:fric|za:/z/:fric|șa:/ʃ/ ș:fric|ja:/ʒ/ j:fric|ha:/h/:fric|ța:/ts/ ț:affr|ce:/tʃ/ c before e, i:affr|ge:/dʒ/ g before e, i:affr|ma:/m/:son|na:/n/:son|la:/l/:son|ra:/r/:son|ia:/j/ i:son'],
+  kana:['ă · î','Sounds that English ears blur together: ă and î, ș and ț, and soft and hard c and g.','a:a|ă:ə|î:ɨ|i:i / ă:ə|î:ɨ|e:e|o:o / u:u|î:ɨ|i:i|ă:ə / rău:əw|râu:ɨw|rai:aj|roi:oj / sa:s|șa:ʃ|ța:ts|ta:t / za:z|ja:ʒ|sa:s|șa:ʃ / ce:tʃ|ge:dʒ|che:k|ghe:g / ci:tʃ|gi:dʒ|chi:k|ghi:g / pa:p|ba:b|fa:f|va:v / da:d|ta:t|ța:ts|za:z / ca:k|ga:g|ha:h|ta:t / ra:r|la:l|da:d|na:n'],
+  pairs:['Vowel and ending pairs','casă · casa','Pairs where one vowel, one consonant or a whispered final i changes the word.','casă:casă (ends in ă):house|casa:casa (ends in a):the house / fată:fată (ends in ă):girl|fata:fata (ends in a):the girl / par:par (a):stake|păr:păr (ă):hair / var:var (a):lime (mineral)|văr:văr (ă):cousin / rău:rău (ă):bad|râu:râu (â):river / mină:mină (i):mine|mână:mână (â):hand / in:in (i):flax|în:în (î):in / lup:lup:wolf|lupi:lupi (whispered i):wolves / pom:pom:tree|pomi:pomi (whispered i):trees / sine:sine [s]:self|cine:cine [tʃ]:who / cer:cer [tʃ]:sky|ger:ger [dʒ]:frost / cos:cos [s]:I sew|coș:coș [ʃ]:basket / sare:sare (a):salt|soare:soare (oa):sun'],
+  num:'3.456',
+  words:`apă|a mânca|a bea|a merge|a veni|a vedea|a asculta|a vorbi|a citi|a scrie|a cumpăra|a dormi|a se trezi|dimineață|prânz|noapte|ieri|mâine|acum|gară|magazin|școală|firmă|casă|tren|mașină|prieten|profesor|carte|bani|scrisoare|muncă|zi liberă|ploaie|vreme|rece|fierbinte|scump|ieftin|mare|mic|nou|vechi|gustos|dificil|amabil|rapid|încet|dreapta|stânga|deasupra|dedesubt|înăuntru|afară|masă|pește|carne|legume|medicament|spital|telefon|nume|timp`,
+  phrases:`a bea apă|apă, vă rog|nu este apă|a bea ceai
+  |a merge la gară|a veni de la gară|a merge la magazin|unde este gara?
+  |merg mâine|am mers ieri|vin mâine|azi nu merg
+  |cât costă asta?|ce este aceea?|acesta, vă rog|cine este acela?
+  |a lua micul dejun|a pregăti cina|am luat prânzul|nu mănânc
+  |a urca în tren|a coborî din tren|a conduce o mașină|trenul a întârziat
+  |a citi o carte|a cumpăra o carte|a scrie o scrisoare|a citi ziarul
+  |un moment, vă rog|încă o dată, vă rog|mai rar, vă rog|înțeleg puțin
+  |azi este frig|azi este cald|mâine va ploua|ieri a fost frig
+  |a întâlni un prieten|a vorbi cu un prieten|a întreba profesorul|a suna un prieten`,
+  sentences:`Beau cafea în fiecare dimineață|Beau ceai în fiecare seară|Ieri am băut cafea|Nu beau cafea
+  |Gara este departe de aici?|Gara este aproape de aici|Spitalul este departe de aici|Gara este la zece minute de mers pe jos
+  |Mâine voi vedea un film cu un prieten|Ieri am văzut un film cu un prieten|Mâine voi vedea un film singur|Mâine voi mânca cu un prieten
+  |Cât costă acest măr?|Acest măr este foarte gustos|Mărul acela este scump|Trei mere, vă rog
+  |La ce oră vine trenul?|Trenul vine la ora trei|La ce oră pleacă autobuzul?|Trenul a întârziat zece minute
+  |Înțeleg puțin română|Nu înțeleg deloc română|Vorbesc puțin engleză|Studiez limba română
+  |Azi plouă|Mâine probabil va ninge|Ieri a plouat|E vreme frumoasă azi, nu-i așa?
+  |Unde este toaleta?|Toaleta este acolo|Unde este ieșirea?|Intrarea este pe aici
+  |Ce faci weekendul acesta?|Weekendul acesta mă odihnesc acasă|Weekendul trecut am fost la cumpărături|Joc tenis în fiecare săptămână
+  |Sora mea mai mare este profesoară|Fratele meu mai mare este medic|Sora mai mare a prietenului meu este profesoară|Mama mea lucrează la birou`}),
+ 'tr-TR':STD('Turkish','tr-TR','tr','Turkish',{
+  phon:['ı ö ü','Consonants are said with a.','a:/a/ a:vowel|e:/e/ e:vowel|ı:/ɯ/ ı:vowel|i:/i/ i:vowel|o:/o/ o:vowel|ö:/ø/ ö:vowel|u:/u/ u:vowel|ü:/y/ ü:vowel|pa:/p/:stop|ba:/b/:stop|ta:/t/:stop|da:/d/:stop|ka:/k/:stop|ga:/g/:stop|fa:/f/:fric|va:/v/:fric|ha:/h/:fric|sa:/s/:fric|za:/z/:fric|şa:/ʃ/ ş:fric|ja:/ʒ/ j:fric|ça:/tʃ/ ç:affr|ca:/dʒ/ c:affr|ma:/m/:son|na:/n/:son|la:/l/:son|ra:/ɾ/ r:son|ya:/j/ y:son'],
+  kana:['ı · i','Sounds that English ears blur together: ı and i, o and ö, u and ü, c, ç and ş.','ı:ɯ|i:i|u:u|ü:y / o:o|ö:ø|u:u|ü:y / a:a|e:e|ı:ɯ|i:i / on:o|ön:ø|un:u|ün:y / kır:ɯ|kir:i|kur:u|kür:y / kal:a|kel:e|kol:o|kül:y / dağ:aː|dal:l|dar:ɾ|dam:m / ça:tʃ|ca:dʒ|şa:ʃ|ja:ʒ / sa:s|şa:ʃ|za:z|ça:tʃ / pa:p|ba:b|fa:f|va:v / ka:k|ga:g|ha:h|ya:j / ra:ɾ|la:l|na:n|da:d'],
+  pairs:['Vowel and consonant pairs','ol · öl','Pairs where one vowel or one consonant changes the word.','ol:ol (o):be|öl:öl (ö):die / kul:kul (u):servant|kül:kül (ü):ash / uç:uç (u):tip|üç:üç (ü):three / ılık:ılık (ı):lukewarm|ilik:ilik (i):bone marrow / dış:dış (ı):outer|diş:diş (i):tooth / kış:kış (ı):winter|kuş:kuş (u):bird / göl:göl (ö):lake|gül:gül (ü):rose / bal:bal (a):honey|bel:bel (e):waist / var:var (a):there is|ver:ver (e):give / sık:sık [s]:often|şık:şık [ʃ]:stylish / cam:cam [dʒ]:glass|çam:çam [tʃ]:pine tree / hala:ha-la (short a):aunt|hâlâ:hâ-lâ (long a):still / kar:kar (hard k):snow|kâr:kâr (soft k):profit'],
+  num:'3.456',
+  words:`su|yemek|içmek|gitmek|gelmek|görmek|dinlemek|konuşmak|okumak|yazmak|satın almak|uyumak|uyanmak|sabah|öğle|gece|dün|yarın|şimdi|istasyon|dükkân|okul|şirket|ev|tren|araba|arkadaş|öğretmen|kitap|para|mektup|iş|izin günü|yağmur|hava|soğuk|sıcak|pahalı|ucuz|büyük|küçük|yeni|eski|lezzetli|zor|nazik|hızlı|yavaş|sağ|sol|yukarıda|aşağıda|içeride|dışarıda|öğün|balık|et|sebze|ilaç|hastane|telefon|isim|zaman`,
+  phrases:`su içmek|su, lütfen|su yok|çay içmek
+  |istasyona gitmek|istasyondan gelmek|dükkâna gitmek|istasyon nerede?
+  |yarın gideceğim|dün gittim|yarın geleceğim|bugün gitmeyeceğim
+  |bu ne kadar?|şu ne?|bu, lütfen|şu kim?
+  |kahvaltı yapmak|akşam yemeği yapmak|öğle yemeği yedim|yemek yemiyorum
+  |trene binmek|trenden inmek|araba kullanmak|tren gecikti
+  |kitap okumak|kitap almak|mektup yazmak|gazete okumak
+  |bir dakika, lütfen|bir daha, lütfen|daha yavaş, lütfen|biraz anlıyorum
+  |bugün hava soğuk|bugün hava sıcak|yarın yağmur yağacak|dün hava soğuktu
+  |bir arkadaşla buluşmak|bir arkadaşla konuşmak|öğretmene sormak|bir arkadaşı aramak`,
+  sentences:`Her sabah kahve içiyorum|Her akşam çay içiyorum|Dün kahve içtim|Kahve içmem
+  |İstasyon buradan uzak mı?|İstasyon buraya yakın|Hastane buradan uzak|İstasyon yürüyerek on dakika
+  |Yarın bir arkadaşımla film izleyeceğim|Dün bir arkadaşımla film izledim|Yarın tek başıma film izleyeceğim|Yarın bir arkadaşımla yemek yiyeceğim
+  |Bu elma ne kadar?|Bu elma çok lezzetli|Şu elma pahalı|Üç elma, lütfen
+  |Tren saat kaçta geliyor?|Tren saat üçte geliyor|Otobüs saat kaçta kalkıyor?|Tren on dakika gecikti
+  |Biraz Türkçe anlıyorum|Hiç Türkçe anlamıyorum|Biraz İngilizce konuşuyorum|Türkçe öğreniyorum
+  |Bugün yağmur yağıyor|Yarın muhtemelen kar yağacak|Dün yağmur yağdı|Bugün hava güzel, değil mi?
+  |Tuvalet nerede?|Tuvalet orada|Çıkış nerede?|Giriş bu tarafta
+  |Bu hafta sonu ne yapacaksın?|Bu hafta sonu evde dinleneceğim|Geçen hafta sonu alışverişe gittim|Her hafta tenis oynuyorum
+  |Ablam öğretmen|Ağabeyim doktor|Arkadaşımın ablası öğretmen|Annem bir ofiste çalışıyor`}),
+ 'ms-MY':STD('Malay','ms-MY','ms','Malay',{
+  phon:['ng ny e','Most consonants are said with a; the two e sounds are heard in words.','a:/a/ a:vowel|i:/i/ i:vowel|u:/u/ u:vowel|o:/o/ o:vowel|enak:/e/ e:vowel|emas:/ə/ e:vowel|pandai:/ai/ ai:vowel|pulau:/au/ au:vowel|pa:/p/:stop|ba:/b/:stop|ta:/t/:stop|da:/d/:stop|ka:/k/:stop|ga:/g/:stop|ca:/tʃ/ c:affr|ja:/dʒ/ j:affr|fa:/f/:fric|sa:/s/:fric|za:/z/:fric|sya:/ʃ/ sy:fric|kha:/x/ kh:fric|ha:/h/:fric|ma:/m/:nasal|na:/n/:nasal|nya:/ɲ/ ny:nasal|nga:/ŋ/ ng:nasal|la:/l/:approx|ra:/r/:approx|ya:/j/ y:approx|wa:/w/:approx'],
+  kana:['nga · nya','Sounds that English ears blur together: ng and ny at the start of a word, c and j, and unpuffed p, t and k.','na:n|nya:ɲ|nga:ŋ|ma:m / ni:n|nyi:ɲ|ngi:ŋ|mi:m / nu:n|nyu:ɲ|ngu:ŋ|mu:m / ca:tʃ|ja:dʒ|sya:ʃ|sa:s / ta:t|da:d|ca:tʃ|ja:dʒ / ka:k|ga:g|kha:x|ha:h / pa:p|ba:b|fa:f|wa:w / sa:s|za:z|sya:ʃ|ca:tʃ / ra:r|la:l|da:d|wa:w / nya:ɲ|ya:j|ja:dʒ|na:n / i:i|u:u|o:o|a:a / pi:p|bi:b|ti:t|di:d'],
+  pairs:['Voicing and ending pairs','cari · jari','Pairs where one consonant or the end of the word changes the meaning.','cari:cari [tʃ]:search|jari:jari [dʒ]:finger / curi:curi [tʃ]:steal|juri:juri [dʒ]:jury / tua:tua [t]:old|dua:dua [d]:two / tari:tari [t]:dance|dari:dari [d]:from / pagi:pagi [p]:morning|bagi:bagi [b]:give / paku:paku [p]:nail|baku:baku [b]:standard / kali:kali [k]:times|gali:gali [g]:dig / makan:makan [n]:eat|makam:makam [m]:grave / dengan:dengan [n]:with|dengar:dengar [r]:hear / muda:muda:young|mudah:mudah (final h):easy / tuju:tuju:head toward|tujuh:tujuh (final h):seven / masak:masak (final k):cook|masam:masam [m]:sour / buka:buka (a):open|buku:buku (u):book'],
+  num:'3,456',
+  words:`air|makan|minum|pergi|datang|lihat|dengar|cakap|baca|tulis|beli|tidur|bangun|pagi|tengah hari|malam|semalam|esok|sekarang|stesen|kedai|sekolah|syarikat|rumah|kereta api|kereta|kawan|guru|buku|duit|surat|kerja|hari cuti|hujan|cuaca|sejuk|panas|mahal|murah|besar|kecil|baru|lama|sedap|susah|baik hati|cepat|perlahan|kanan|kiri|atas|bawah|dalam|luar|hidangan|ikan|daging|sayur|ubat|hospital|telefon|nama|masa`,
+  phrases:`minum air|tolong beri air|tiada air|minum teh
+  |pergi ke stesen|datang dari stesen|pergi ke kedai|di mana stesen?
+  |saya pergi esok|saya pergi semalam|saya datang esok|saya tidak pergi hari ini
+  |berapa harga ini?|apa itu?|tolong beri yang ini|siapa itu?
+  |makan sarapan|masak makan malam|saya sudah makan tengah hari|saya tidak makan
+  |naik kereta api|turun dari kereta api|memandu kereta|kereta api lewat
+  |baca buku|beli buku|tulis surat|baca surat khabar
+  |tolong tunggu sebentar|tolong ulang sekali lagi|tolong cakap perlahan-lahan|saya faham sedikit
+  |hari ini sejuk|hari ini panas|esok akan hujan|semalam sejuk
+  |jumpa kawan|bercakap dengan kawan|tanya guru|telefon kawan`,
+  sentences:`Saya minum kopi setiap pagi|Saya minum teh setiap malam|Saya minum kopi semalam|Saya tidak minum kopi
+  |Adakah stesen jauh dari sini?|Stesen dekat dengan sini|Hospital jauh dari sini|Stesen sepuluh minit berjalan kaki dari sini
+  |Esok saya akan menonton filem dengan kawan|Semalam saya menonton filem dengan kawan|Esok saya akan menonton filem seorang diri|Esok saya akan makan dengan kawan
+  |Berapa harga epal ini?|Epal ini sangat sedap|Epal itu mahal|Tolong beri tiga biji epal
+  |Pukul berapa kereta api tiba?|Kereta api tiba pukul tiga|Pukul berapa bas bertolak?|Kereta api lewat sepuluh minit
+  |Saya faham sedikit bahasa Melayu|Saya langsung tidak faham bahasa Melayu|Saya boleh bercakap sedikit bahasa Inggeris|Saya sedang belajar bahasa Melayu
+  |Hari ini hujan|Esok mungkin salji turun|Semalam hujan|Cuaca baik hari ini, kan?
+  |Di mana tandas?|Tandas di sana|Di mana pintu keluar?|Pintu masuk di sini
+  |Apa awak akan buat hujung minggu ini?|Hujung minggu ini saya akan berehat di rumah|Hujung minggu lepas saya pergi membeli-belah|Saya bermain tenis setiap minggu
+  |Kakak saya seorang guru|Abang saya seorang doktor|Kakak kawan saya seorang guru|Ibu saya bekerja di pejabat`}),
+});
 const $=id=>document.getElementById(id);
 /* ---------- accounts: fill in from the Supabase project (Project settings > API) ---------- */
 /* ---------- Ting Plus (paid tier). PAY_ON=false keeps everything free and hides all payment UI. ---------- */
@@ -318,6 +730,7 @@ function loadVoices(){
   sel.innerHTML=voices.map((v,i)=>`<option value="${i}">${esc(v.name)}</option>`).join('')||'<option>None found</option>';
   const i=voices.findIndex(v=>v.name===S.voice);if(i>=0)sel.value=i;
   if(synth.getVoices().length&&!voices.length)showNoVoice(`No ${lang.name} voice is installed on this device. On iPhone: Settings › Accessibility › Spoken Content › Voices › ${lang.name}. On Windows: Settings › Time & language › Speech › Add voices. On Android: install Google Speech Services ${lang.name} data.`);
+  else if(lang.strict&&voices.length&&nl(voices[0])!==lang.code.toLowerCase())showNoVoice(`This device has no ${lang.name} voice, so you will hear a different accent (${voices[0].lang}). Some sounds will not match the answers.`);
   else $('novoice').classList.add('hidden');
 }
 function showNoVoice(t){const n=$('novoice');n.textContent=t;n.classList.remove('hidden')}
@@ -344,7 +757,7 @@ let ac;function beep(ok){try{ac=ac||new AudioContext();const o=ac.createOscillat
 function esc(s){return String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')}
 function renderMenu(){
   lang=LANGS[S.lang]||LANGS.ja;
-  $('lang').innerHTML=Object.entries(LANGS).map(([k,l])=>`<option value="${k}"${l.pro&&paywalled()?' disabled':''}>${l.name}${l.pro&&paywalled()?` (${PAY.name})`:''}</option>`).join('')+'<option disabled>More languages soon</option>';
+  $('lang').innerHTML=Object.entries(LANGS).sort((a,b)=>a[1].name.localeCompare(b[1].name)).map(([k,l])=>`<option value="${k}"${l.pro&&paywalled()?' disabled':''}>${l.name}${l.pro&&paywalled()?` (${PAY.name})`:''}</option>`).join('')+'<option disabled>More languages soon</option>';
   $('lang').value=S.lang;
   const best=store.get('best',{});
   $('decks').innerHTML=lang.decks.map(d=>{const b=best[S.lang+':'+d.id];
