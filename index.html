@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ting listening trainer</title>
-<meta name="claude:search" content="A fast listening-comprehension drill for learning Japanese, Arabic, Icelandic, Spanish, French, German and English. You hear a kana sound, a word or a number spoken aloud and tap or type what you heard, with instant right or wrong feedback and rounds that track accuracy and reaction time. Indigo and vermilion design built for phone and keyboard. Similar to tone and sound drill apps for language learners.">
+<meta name="claude:search" content="A fast listening-comprehension drill for language learners, covering 27 languages including Spanish, Mandarin, Hindi, Arabic, Bengali, Russian, Urdu and Japanese. You hear a single sound, a word or a number spoken aloud and tap or type what you heard, with instant right or wrong feedback and rounds that track accuracy and reaction time. Indigo and vermilion design built for phone and keyboard. Similar to tone and sound drill apps for language learners.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#22315e">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -20,6 +20,9 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk","Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 .jp{font-family:"Zen Kaku Gothic New","Noto Sans Arabic",system-ui,sans-serif}
+:root[data-lang=zh-CN] .jp{font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC",system-ui,sans-serif}
+.opt small,.snd small{unicode-bidi:plaintext}
+:root[data-lang=ru-RU] .jp{font-family:system-ui,sans-serif}
 header{background:var(--ind);color:#fff}
 .wrap{max-width:820px;margin:0 auto;padding:0 16px}
 header .wrap{display:flex;align-items:center;gap:12px;min-height:64px}
@@ -299,16 +302,17 @@ const LANGS={
 
 /* ---------- state & storage ---------- */
 /* ---------- languages voiced by Descript: same seven drills, English meanings shared ----------
-   STD(name, code, id prefix, short name, content). Lists follow the order of GW / GP / GS; write "text:meaning" to override one meaning. */
+   STD(name, code, id prefix, short name, content). Lists follow the order of GW / GP / GS; write "text:meaning" to override one meaning.
+   Languages in another script set roman:true and write "text=romanization". */
 const GW='water|eat|drink|go|come|see|listen|speak|read|write|buy|sleep|wake up|morning|noon|night|yesterday|tomorrow|now|station|shop|school|company|house|train|car|friend|teacher|book|money|letter|work|day off|rain|weather|cold|hot|expensive|cheap|big|small|new|old|tasty|difficult|kind|fast|slow|right|left|above|below|inside|outside|meal|fish|meat|vegetables|medicine|hospital|phone|name|time'.split('|');
 const GP='drink water|water, please|there is no water|drink tea|go to the station|come from the station|go to the shop|where is the station?|I will go tomorrow|I went yesterday|I will come tomorrow|I will not go today|how much is this?|what is that?|this one, please|who is that?|eat breakfast|make dinner|I ate lunch|I am not eating|get on the train|get off the train|drive a car|the train was late|read a book|buy a book|write a letter|read the newspaper|please wait a moment|once more, please|please speak slowly|I understand a little|it is cold today|it is hot today|it will rain tomorrow|it was cold yesterday|meet a friend|talk with a friend|ask the teacher|call a friend'.split('|');
 const GS='I drink coffee every morning|I drink tea every evening|I drank coffee yesterday|I do not drink coffee|Is the station far from here?|The station is close to here|The hospital is far from here|It is a ten-minute walk to the station|Tomorrow I will see a movie with a friend|Yesterday I saw a movie with a friend|Tomorrow I will see a movie alone|Tomorrow I will eat with a friend|How much is this apple?|This apple is very tasty|That apple over there is expensive|Three apples, please|What time does the train come?|The train comes at three|What time does the bus leave?|The train was ten minutes late|I understand a little {L}|I do not understand {L} at all|I speak a little English|I am studying {L}|It is raining today|It will probably snow tomorrow|It rained yesterday|Nice weather today, right?|Where is the restroom?|The restroom is over there|Where is the exit?|The entrance is this way|What will you do this weekend?|I will rest at home this weekend|I went shopping last weekend|I play tennis every week|My older sister is a teacher|My older brother is a doctor|The older sister of my friend is a teacher|My mother works in an office'.split('|');
 const STD=(name,code,idp,L,x)=>{
-  const list=(s,g)=>s.trim().split(/\s*\|\s*/).map((p,i)=>{const[t,m]=p.split(':');return{t,r:t,m:m||g[i].replace('{L}',L)}});
+  const list=(s,g)=>s.trim().split(/\s*\|\s*/).map((p,i)=>{const[a,m]=p.split(':'),[t,r=t]=a.split('=');return{t,r,m:m||g[i].replace('{L}',L)}});
   const four=a=>a.reduce((o,y,i)=>(i%4?o[o.length-1].push(y):o.push([y]),o),[]);
-  const say=s=>s.split(' / ').map(g=>g.split('|').map(p=>{const[t,r]=p.split(':');return{t,r:`${t} [${r}]`}}));
+  const say=s=>s.split(' / ').map(g=>g.split('|').map(p=>{const[t,r]=p.split(':');return{t,r:x.roman?r:`${t} [${r}]`}}));
   const u=deck=>({deck,acc:85});
-  return{name,code,idp,strict:x.strict,decks:[
+  return{name,code,idp,strict:x.strict,novoice:x.novoice,decks:[
     {id:'phon',title:'Single sounds',big:x.phon[0],desc:'Start here: every basic sound of the language, one at a time. '+x.phon[1],type:'phoneme',items:Ph(x.phon[2])},
     {id:'kana',title:'Sound-alike sounds',big:x.kana[0],desc:x.kana[1],type:'choice',unlock:u('phon'),groups:say(x.kana[2])},
     {id:'pairs',title:x.pairs[0],big:x.pairs[1],desc:x.pairs[2],type:'choice',unlock:u('kana'),groups:x.pairs[3].split(' / ').map(T)},
@@ -694,6 +698,132 @@ Object.assign(LANGS,{
   |Di mana tandas?|Tandas di sana|Di mana pintu keluar?|Pintu masuk di sini
   |Apa awak akan buat hujung minggu ini?|Hujung minggu ini saya akan berehat di rumah|Hujung minggu lepas saya pergi membeli-belah|Saya bermain tenis setiap minggu
   |Kakak saya seorang guru|Abang saya seorang doktor|Kakak kawan saya seorang guru|Ibu saya bekerja di pejabat`}),
+ /* ---------- the rest of the ten most spoken languages (no Descript voice) ---------- */
+ 'zh-CN':STD('Chinese · Mandarin','zh-CN','zh','Mandarin',{roman:true,
+  phon:['妈 麻 马 骂','The four tones come as mā, má, mǎ, mà. Consonants are said the way Chinese schoolchildren learn them: bo, po, mo.','妈:/ā/ 1st tone, high:tone|麻:/á/ 2nd tone, rising:tone|马:/ǎ/ 3rd tone, dipping:tone|骂:/à/ 4th tone, falling:tone|啊:/a/ a:vowel|鹅:/ɤ/ e:vowel|衣:/i/ yi:vowel|乌:/u/ wu:vowel|迂:/y/ yu, ü:vowel|爱:/ai/ ai:vowel|欧:/ou/ ou:vowel|凹:/au/ ao:vowel|安:/an/ an:vowel|恩:/ən/ en:vowel|肮:/aŋ/ ang:vowel|波:/p/ b:lip|坡:/pʰ/ p:lip|佛:/f/ f:lip|摸:/m/ m:lip|得:/t/ d:tongue|特:/tʰ/ t:tongue|讷:/n/ n:tongue|乐:/l/ l:tongue|哥:/k/ g:tongue|科:/kʰ/ k:tongue|喝:/x/ h:tongue|鸡:/tɕ/ j:hiss|七:/tɕʰ/ q:hiss|西:/ɕ/ x:hiss|知:/ʈʂ/ zh:curled|吃:/ʈʂʰ/ ch:curled|师:/ʂ/ sh:curled|日:/ɻ/ r:curled|资:/ts/ z:hiss|词:/tsʰ/ c:hiss|思:/s/ s:hiss'],
+  kana:['知 · 鸡','Sounds that English ears blur together: zh and j, ch and q, sh and x, the vowels u and ü, final n and ng, and the four tones.','知:zhī|吃:chī|师:shī|资:zī / 鸡:jī|七:qī|西:xī|衣:yī / 知:zhī|鸡:jī|资:zī|低:dī / 吃:chī|七:qī|疵:cī|踢:tī / 师:shī|西:xī|思:sī|知:zhī / 八:bā|趴:pā|搭:dā|他:tā / 哥:gē|科:kē|喝:hē|车:chē / 路:lù|绿:lǜ|力:lì|乐:lè / 班:bān|帮:bāng|奔:bēn|崩:bēng / 新:xīn|星:xīng|先:xiān|香:xiāng / 热:rè|乐:lè|饿:è|这:zhè / 妈:mā|麻:má|马:mǎ|骂:mà / 汤:tāng|糖:táng|躺:tǎng|烫:tàng'],
+  pairs:['Tone pairs','买 · 卖','Pairs where the tone changes the word. A few also change one consonant or vowel.','买:mǎi:buy|卖:mài:sell / 问:wèn:ask|吻:wěn:kiss / 汤:tāng:soup|糖:táng:sugar / 水饺:shuǐjiǎo:dumplings|睡觉:shuìjiào:to sleep / 眼睛:yǎnjing:eyes|眼镜:yǎnjìng:glasses / 老师:lǎoshī:teacher|老是:lǎoshì:always / 花:huā:flower|画:huà:painting / 书:shū:book|树:shù:tree / 猫:māo:cat|毛:máo:hair, fur / 鱼:yú:fish|雨:yǔ:rain / 四:sì:four|十:shí:ten / 杯子:bēizi:cup|被子:bèizi:quilt / 北京:Běijīng:Beijing|背景:bèijǐng:background / 练习:liànxí:practice|联系:liánxì:contact / 时间:shíjiān:time|事件:shìjiàn:event / 看书:kàn shū:read a book|砍树:kǎn shù:cut down a tree'],
+  words:`水=shuǐ|吃=chī|喝=hē|去=qù|来=lái|看=kàn|听=tīng|说=shuō|读=dú|写=xiě|买=mǎi|睡觉=shuìjiào|起床=qǐchuáng|早上=zǎoshang|中午=zhōngwǔ|晚上=wǎnshang|昨天=zuótiān|明天=míngtiān|现在=xiànzài|车站=chēzhàn|商店=shāngdiàn|学校=xuéxiào|公司=gōngsī|房子=fángzi|火车=huǒchē|汽车=qìchē|朋友=péngyou|老师=lǎoshī|书=shū|钱=qián|信=xìn|工作=gōngzuò|休息日=xiūxi rì|雨=yǔ|天气=tiānqì|冷=lěng|热=rè|贵=guì|便宜=piányi|大=dà|小=xiǎo|新=xīn|旧=jiù|好吃=hǎochī|难=nán|善良=shànliáng|快=kuài|慢=màn|右边=yòubiān|左边=zuǒbiān|上面=shàngmiàn|下面=xiàmiàn|里面=lǐmiàn|外面=wàimiàn|饭=fàn|鱼=yú|肉=ròu|蔬菜=shūcài|药=yào|医院=yīyuàn|电话=diànhuà|名字=míngzi|时间=shíjiān`,
+  phrases:`喝水=hē shuǐ|请给我水=qǐng gěi wǒ shuǐ|没有水=méiyǒu shuǐ|喝茶=hē chá
+  |去车站=qù chēzhàn|从车站来=cóng chēzhàn lái|去商店=qù shāngdiàn|车站在哪里？=chēzhàn zài nǎli?
+  |我明天去=wǒ míngtiān qù|我昨天去了=wǒ zuótiān qù le|我明天来=wǒ míngtiān lái|我今天不去=wǒ jīntiān bú qù
+  |这个多少钱？=zhège duōshǎo qián?|那是什么？=nà shì shénme?|请给我这个=qǐng gěi wǒ zhège|那是谁？=nà shì shuí?
+  |吃早饭=chī zǎofàn|做晚饭=zuò wǎnfàn|我吃了午饭=wǒ chī le wǔfàn|我不吃=wǒ bù chī
+  |上火车=shàng huǒchē|下火车=xià huǒchē|开车=kāichē|火车晚点了=huǒchē wǎndiǎn le
+  |看书=kàn shū|买书=mǎi shū|写信=xiě xìn|看报纸=kàn bàozhǐ
+  |请等一下=qǐng děng yíxià|请再说一遍=qǐng zài shuō yí biàn|请说慢一点=qǐng shuō màn yìdiǎn|我懂一点=wǒ dǒng yìdiǎn
+  |今天很冷=jīntiān hěn lěng|今天很热=jīntiān hěn rè|明天会下雨=míngtiān huì xiàyǔ|昨天很冷=zuótiān hěn lěng
+  |见朋友=jiàn péngyou|跟朋友聊天=gēn péngyou liáotiān|问老师=wèn lǎoshī|给朋友打电话=gěi péngyou dǎ diànhuà`,
+  sentences:`我每天早上喝咖啡=wǒ měitiān zǎoshang hē kāfēi|我每天晚上喝茶=wǒ měitiān wǎnshang hē chá|我昨天喝了咖啡=wǒ zuótiān hē le kāfēi|我不喝咖啡=wǒ bù hē kāfēi
+  |车站离这里远吗？=chēzhàn lí zhèlǐ yuǎn ma?|车站离这里很近=chēzhàn lí zhèlǐ hěn jìn|医院离这里很远=yīyuàn lí zhèlǐ hěn yuǎn|走到车站要十分钟=zǒu dào chēzhàn yào shí fēnzhōng
+  |明天我和朋友看电影=míngtiān wǒ hé péngyou kàn diànyǐng|昨天我和朋友看了电影=zuótiān wǒ hé péngyou kàn le diànyǐng|明天我一个人看电影=míngtiān wǒ yí ge rén kàn diànyǐng|明天我和朋友吃饭=míngtiān wǒ hé péngyou chīfàn
+  |这个苹果多少钱？=zhège píngguǒ duōshǎo qián?|这个苹果很好吃=zhège píngguǒ hěn hǎochī|那个苹果很贵=nàge píngguǒ hěn guì|请给我三个苹果=qǐng gěi wǒ sān ge píngguǒ
+  |火车几点来？=huǒchē jǐ diǎn lái?|火车三点来=huǒchē sān diǎn lái|公交车几点开？=gōngjiāochē jǐ diǎn kāi?|火车晚点了十分钟=huǒchē wǎndiǎn le shí fēnzhōng
+  |我懂一点中文=wǒ dǒng yìdiǎn Zhōngwén|我完全不懂中文=wǒ wánquán bù dǒng Zhōngwén|我会说一点英语=wǒ huì shuō yìdiǎn Yīngyǔ|我在学中文=wǒ zài xué Zhōngwén
+  |今天在下雨=jīntiān zài xiàyǔ|明天可能会下雪=míngtiān kěnéng huì xiàxuě|昨天下雨了=zuótiān xiàyǔ le|今天天气真好，对吧？=jīntiān tiānqì zhēn hǎo, duì ba?
+  |洗手间在哪里？=xǐshǒujiān zài nǎli?|洗手间在那边=xǐshǒujiān zài nàbiān|出口在哪里？=chūkǒu zài nǎli?|入口在这边=rùkǒu zài zhèbiān
+  |你这个周末做什么？=nǐ zhège zhōumò zuò shénme?|这个周末我在家休息=zhège zhōumò wǒ zài jiā xiūxi|上个周末我去买东西了=shàng ge zhōumò wǒ qù mǎi dōngxi le|我每个星期打网球=wǒ měi ge xīngqī dǎ wǎngqiú
+  |我姐姐是老师=wǒ jiějie shì lǎoshī|我哥哥是医生=wǒ gēge shì yīshēng|我朋友的姐姐是老师=wǒ péngyou de jiějie shì lǎoshī|我妈妈在办公室工作=wǒ māma zài bàngōngshì gōngzuò`}),
+ 'hi-IN':STD('Hindi','hi-IN','hi','Hindi',{roman:true,
+  phon:['त ट थ ठ','Consonants are said with a long a. A dot under a letter means the tongue curls back; an h after a letter means a puff of air.','अ:/ə/ a:vowel|आ:/aː/ ā:vowel|इ:/ɪ/ i:vowel|ई:/iː/ ī:vowel|उ:/ʊ/ u:vowel|ऊ:/uː/ ū:vowel|ए:/eː/ e:vowel|ऐ:/ɛː/ ai:vowel|ओ:/oː/ o:vowel|औ:/ɔː/ au:vowel|हाँ:/ãː/ nasal ā:vowel|का:/k/ k:back|खा:/kʰ/ kh:back|गा:/g/ g:back|घा:/gʱ/ gh:back|चा:/tʃ/ ch:palatal|छा:/tʃʰ/ chh:palatal|जा:/dʒ/ j:palatal|झा:/dʒʱ/ jh:palatal|टा:/ʈ/ ṭ:curled|ठा:/ʈʰ/ ṭh:curled|डा:/ɖ/ ḍ:curled|ढा:/ɖʱ/ ḍh:curled|ता:/t̪/ t:dental|था:/t̪ʰ/ th:dental|दा:/d̪/ d:dental|धा:/d̪ʱ/ dh:dental|पा:/p/ p:lip|फा:/pʰ/ ph:lip|बा:/b/ b:lip|भा:/bʱ/ bh:lip|फ़ा:/f/ f:fric|सा:/s/ s:fric|शा:/ʃ/ sh:fric|ज़ा:/z/ z:fric|हा:/h/ h:fric|मा:/m/ m:son|ना:/n/ n:son|या:/j/ y:son|रा:/r/ r:son|ड़ा:/ɽ/ ṛ:son|ला:/l/ l:son|वा:/ʋ/ v, w:son'],
+  kana:['ता · टा','Sounds that English ears blur together: tongue on the teeth or curled back, and with or without a puff of air.','ता:tā|था:thā|दा:dā|धा:dhā / टा:ṭā|ठा:ṭhā|डा:ḍā|ढा:ḍhā / ता:tā|टा:ṭā|दा:dā|डा:ḍā / था:thā|ठा:ṭhā|धा:dhā|ढा:ḍhā / का:kā|खा:khā|गा:gā|घा:ghā / चा:chā|छा:chhā|जा:jā|झा:jhā / पा:pā|फा:phā|बा:bā|भा:bhā / ड़ा:ṛā|रा:rā|डा:ḍā|ला:lā / बा:bā|वा:vā|भा:bhā|मा:mā / सा:sā|शा:shā|ज़ा:zā|छा:chhā / के:ke|कै:kai|को:ko|कौ:kau / कि:ki|की:kī|कु:ku|कू:kū'],
+  pairs:['Puffs of air, curled sounds and long vowels','बात · भात','Pairs where a puff of air, a curled tongue, a nasal or a longer sound changes the word.','बात:bāt:talk|भात:bhāt:cooked rice / पल:pal:moment|फल:phal:fruit / खाना:khānā:food|गाना:gānā:song / दाल:dāl:lentils|डाल:ḍāl:branch / सात:sāt:seven|साठ:sāṭh:sixty / चाल:chāl:gait|छाल:chhāl:bark of a tree / काल:kāl:era|खाल:khāl:hide, skin / गोल:gol:round|घोल:ghol:solution, mixture / कम:kam:less|काम:kām:work / दिन:din:day|दीन:dīn:humble, poor / मिल:mil:mill|मील:mīl:mile / पता:patā:address|पत्ता:pattā:leaf / बचा:bachā:left over|बच्चा:bachchā:child / मेल:mel:match|मैल:mail:dirt / बेल:bel:vine|बैल:bail:ox / ओर:or:direction|और:aur:and / कहा:kahā:said|कहाँ:kahā̃:where / सास:sās:mother-in-law|साँस:sā̃s:breath'],
+  words:`पानी=pānī|खाना=khānā|पीना=pīnā|जाना=jānā|आना=ānā|देखना=dekhnā|सुनना=sunnā|बोलना=bolnā|पढ़ना=paṛhnā|लिखना=likhnā|ख़रीदना=kharīdnā|सोना=sonā|जागना=jāgnā|सुबह=subah|दोपहर=dopahar|रात=rāt|बीता हुआ कल=bītā huā kal|आने वाला कल=āne vālā kal|अभी=abhī|स्टेशन=sṭeshan|दुकान=dukān|स्कूल=skūl|कंपनी=kampanī|घर=ghar|ट्रेन=ṭren|कार=kār|दोस्त=dost|शिक्षक=shikshak|किताब=kitāb|पैसे=paise|चिट्ठी=chiṭṭhī|काम=kām|छुट्टी का दिन=chhuṭṭī kā din|बारिश=bārish|मौसम=mausam|ठंडा=ṭhaṇḍā|गरम=garam|महँगा=mahãgā|सस्ता=sastā|बड़ा=baṛā|छोटा=chhoṭā|नया=nayā|पुराना=purānā|स्वादिष्ट=svādishṭ|मुश्किल=mushkil|दयालु=dayālu|तेज़=tez|धीमा=dhīmā|दायाँ=dāyā̃|बायाँ=bāyā̃|ऊपर=ūpar|नीचे=nīche|अंदर=andar|बाहर=bāhar|भोजन=bhojan|मछली=machhlī|मांस=mā̃s|सब्ज़ियाँ=sabziyā̃|दवा=davā|अस्पताल=aspatāl|फ़ोन=fon|नाम=nām|समय=samay`,
+  phrases:`पानी पीना=pānī pīnā|पानी दीजिए=pānī dījie|पानी नहीं है=pānī nahī̃ hai|चाय पीना=chāy pīnā
+  |स्टेशन जाना=sṭeshan jānā|स्टेशन से आना=sṭeshan se ānā|दुकान जाना=dukān jānā|स्टेशन कहाँ है?=sṭeshan kahā̃ hai?
+  |मैं कल जाऊँगा=maĩ kal jāū̃gā|मैं कल गया था=maĩ kal gayā thā|मैं कल आऊँगा=maĩ kal āū̃gā|मैं आज नहीं जाऊँगा=maĩ āj nahī̃ jāū̃gā
+  |यह कितने का है?=yah kitne kā hai?|वह क्या है?=vah kyā hai?|यह दीजिए=yah dījie|वह कौन है?=vah kaun hai?
+  |नाश्ता करना=nāshtā karnā|रात का खाना बनाना=rāt kā khānā banānā|मैंने दोपहर का खाना खाया=maĩne dopahar kā khānā khāyā|मैं नहीं खा रहा हूँ=maĩ nahī̃ khā rahā hū̃
+  |ट्रेन में चढ़ना=ṭren mẽ chaṛhnā|ट्रेन से उतरना=ṭren se utarnā|कार चलाना=kār chalānā|ट्रेन देर से आई=ṭren der se āī
+  |किताब पढ़ना=kitāb paṛhnā|किताब ख़रीदना=kitāb kharīdnā|चिट्ठी लिखना=chiṭṭhī likhnā|अख़बार पढ़ना=akhbār paṛhnā
+  |ज़रा रुकिए=zarā rukie|एक बार और बोलिए=ek bār aur bolie|धीरे बोलिए=dhīre bolie|मैं थोड़ा समझता हूँ=maĩ thoṛā samajhtā hū̃
+  |आज ठंड है=āj ṭhaṇḍ hai|आज गरमी है=āj garmī hai|कल बारिश होगी=kal bārish hogī|कल ठंड थी=kal ṭhaṇḍ thī
+  |दोस्त से मिलना=dost se milnā|दोस्त से बात करना=dost se bāt karnā|शिक्षक से पूछना=shikshak se pūchhnā|दोस्त को फ़ोन करना=dost ko fon karnā`,
+  sentences:`मैं हर सुबह कॉफ़ी पीता हूँ=maĩ har subah kŏfī pītā hū̃|मैं हर शाम चाय पीता हूँ=maĩ har shām chāy pītā hū̃|मैंने कल कॉफ़ी पी=maĩne kal kŏfī pī|मैं कॉफ़ी नहीं पीता=maĩ kŏfī nahī̃ pītā
+  |क्या स्टेशन यहाँ से दूर है?=kyā sṭeshan yahā̃ se dūr hai?|स्टेशन यहाँ से पास है=sṭeshan yahā̃ se pās hai|अस्पताल यहाँ से दूर है=aspatāl yahā̃ se dūr hai|स्टेशन पैदल दस मिनट दूर है=sṭeshan paidal das minaṭ dūr hai
+  |कल मैं दोस्त के साथ फ़िल्म देखूँगा=kal maĩ dost ke sāth film dekhū̃gā|कल मैंने दोस्त के साथ फ़िल्म देखी=kal maĩne dost ke sāth film dekhī|कल मैं अकेले फ़िल्म देखूँगा=kal maĩ akele film dekhū̃gā|कल मैं दोस्त के साथ खाना खाऊँगा=kal maĩ dost ke sāth khānā khāū̃gā
+  |यह सेब कितने का है?=yah seb kitne kā hai?|यह सेब बहुत स्वादिष्ट है=yah seb bahut svādishṭ hai|वह सेब महँगा है=vah seb mahãgā hai|तीन सेब दीजिए=tīn seb dījie
+  |ट्रेन कितने बजे आती है?=ṭren kitne baje ātī hai?|ट्रेन तीन बजे आती है=ṭren tīn baje ātī hai|बस कितने बजे जाती है?=bas kitne baje jātī hai?|ट्रेन दस मिनट देर से आई=ṭren das minaṭ der se āī
+  |मैं थोड़ी हिंदी समझता हूँ=maĩ thoṛī hindī samajhtā hū̃|मैं हिंदी बिल्कुल नहीं समझता=maĩ hindī bilkul nahī̃ samajhtā|मैं थोड़ी अंग्रेज़ी बोलता हूँ=maĩ thoṛī angrezī boltā hū̃|मैं हिंदी सीख रहा हूँ=maĩ hindī sīkh rahā hū̃
+  |आज बारिश हो रही है=āj bārish ho rahī hai|कल शायद बर्फ़ गिरेगी=kal shāyad barf giregī|कल बारिश हुई थी=kal bārish huī thī|आज मौसम अच्छा है, है न?=āj mausam achchhā hai, hai na?
+  |शौचालय कहाँ है?=shauchālay kahā̃ hai?|शौचालय वहाँ है=shauchālay vahā̃ hai|बाहर जाने का रास्ता कहाँ है?=bāhar jāne kā rāstā kahā̃ hai?|अंदर आने का रास्ता इधर है=andar āne kā rāstā idhar hai
+  |आप इस सप्ताहांत क्या करेंगे?=āp is saptāhānt kyā karẽge?|इस सप्ताहांत मैं घर पर आराम करूँगा=is saptāhānt maĩ ghar par ārām karū̃gā|पिछले सप्ताहांत मैं ख़रीदारी करने गया था=pichhle saptāhānt maĩ kharīdārī karne gayā thā|मैं हर हफ़्ते टेनिस खेलता हूँ=maĩ har hafte ṭenis kheltā hū̃
+  |मेरी बड़ी बहन शिक्षिका है=merī baṛī bahan shikshikā hai|मेरा बड़ा भाई डॉक्टर है=merā baṛā bhāī ḍŏkṭar hai|मेरे दोस्त की बड़ी बहन शिक्षिका है=mere dost kī baṛī bahan shikshikā hai|मेरी माँ दफ़्तर में काम करती हैं=merī mā̃ daftar mẽ kām kartī haĩ`}),
+ 'bn-BD':STD('Bengali','bn-BD','bn','Bengali',{roman:true,
+  phon:['ত ট থ ঠ','Consonants are said with a. A dot under a letter means the tongue curls back; an h after a letter means a puff of air.','অ:/ɔ/ ô:vowel|আ:/a/ a:vowel|ই:/i/ i:vowel|উ:/u/ u:vowel|এ:/e/ e:vowel|অ্যা:/æ/ æ:vowel|ও:/o/ o:vowel|ঐ:/oi/ oi:vowel|ঔ:/ou/ ou:vowel|চাঁদ:/ã/ nasal a:vowel|কা:/k/ k:back|খা:/kʰ/ kh:back|গা:/g/ g:back|ঘা:/gʱ/ gh:back|চা:/tʃ/ ch:palatal|ছা:/tʃʰ/ chh:palatal|জা:/dʒ/ j:palatal|ঝা:/dʒʱ/ jh:palatal|টা:/ʈ/ ṭ:curled|ঠা:/ʈʰ/ ṭh:curled|ডা:/ɖ/ ḍ:curled|ঢা:/ɖʱ/ ḍh:curled|তা:/t̪/ t:dental|থা:/t̪ʰ/ th:dental|দা:/d̪/ d:dental|ধা:/d̪ʱ/ dh:dental|পা:/p/ p:lip|ফা:/pʰ/ ph, f:lip|বা:/b/ b:lip|ভা:/bʱ/ bh:lip|শা:/ʃ/ sh:cont|হা:/h/ h:cont|মা:/m/ m:cont|না:/n/ n:cont|ব্যাঙ:/ŋ/ ng:cont|রা:/r/ r:cont|ড়া:/ɽ/ ṛ:cont|লা:/l/ l:cont'],
+  kana:['তা · টা','Sounds that English ears blur together: tongue on the teeth or curled back, with or without a puff of air, and close vowels.','তা:ta|থা:tha|দা:da|ধা:dha / টা:ṭa|ঠা:ṭha|ডা:ḍa|ঢা:ḍha / তা:ta|টা:ṭa|দা:da|ডা:ḍa / থা:tha|ঠা:ṭha|ধা:dha|ঢা:ḍha / কা:ka|খা:kha|গা:ga|ঘা:gha / চা:cha|ছা:chha|জা:ja|ঝা:jha / পা:pa|ফা:pha|বা:ba|ভা:bha / ড়া:ṛa|রা:ra|ডা:ḍa|লা:la / শা:sha|ছা:chha|চা:cha|জা:ja / অ:ô|ও:o|উ:u|আ:a / এ:e|অ্যা:æ|ই:i|আ:a / কি:ki|কে:ke|কু:ku|কো:ko'],
+  pairs:['Puffs of air, curled and nasal sounds','ভাত · বাত','Pairs where a puff of air, a curled tongue or a nasal changes the word.','ভাত:bhat:cooked rice|বাত:bat:rheumatism / দান:dan:donation|ধান:dhan:rice plant / তালা:tala:lock|থালা:thala:plate / জাল:jal:net|ঝাল:jhal:spicy / গোল:gol:round|ঘোল:ghol:buttermilk / চাল:chal:rice grains|ছাল:chhal:bark of a tree / ডাল:ḍal:lentils|ঢাল:ḍhal:shield / কাল:kal:tomorrow or yesterday|খাল:khal:canal / গা:ga:body|ঘা:gha:wound / দাম:dam:price|ধাম:dham:abode / ফুল:phul:flower|পুল:pul:bridge / সাত:shat:seven|ষাট:shaṭ:sixty / পড়া:pôṛa:to read|পরা:pôra:to wear / কড়া:kôṛa:strict|করা:kôra:to do / কাঁটা:kãṭa:thorn|কাটা:kaṭa:to cut / বাঁধা:bãdha:to tie|বাধা:badha:obstacle'],
+  words:`পানি=pani|খাওয়া=khaowa|পান করা=pan kôra|যাওয়া=jaowa|আসা=asha|দেখা=dækha|শোনা=shona|বলা=bôla|পড়া=pôṛa|লেখা=lekha|কেনা=kena|ঘুমানো=ghumano|জেগে ওঠা=jege oṭha|সকাল=shôkal|দুপুর=dupur|রাত=rat|গতকাল=gôtokal|আগামীকাল=agamikal|এখন=ækhon|স্টেশন=sṭeshon|দোকান=dokan|স্কুল=skul|কোম্পানি=kompani|বাড়ি=baṛi|ট্রেন=ṭren|গাড়ি=gaṛi|বন্ধু=bondhu|শিক্ষক=shikkhok|বই=boi|টাকা=ṭaka|চিঠি=chiṭhi|কাজ=kaj|ছুটির দিন=chhuṭir din|বৃষ্টি=brishṭi|আবহাওয়া=abhaowa|ঠান্ডা=ṭhanḍa|গরম=gôrom|দামি=dami|সস্তা=shôsta|বড়=bôṛo|ছোট=chhoṭo|নতুন=notun|পুরোনো=purono|সুস্বাদু=shushshadu|কঠিন=koṭhin|দয়ালু=dôyalu|দ্রুত=druto|ধীর=dhir|ডান=ḍan|বাম=bam|উপরে=upore|নিচে=niche|ভিতরে=bhitore|বাইরে=baire|খাবার=khabar|মাছ=machh|মাংস=mangsho|সবজি=shobji|ওষুধ=oshudh|হাসপাতাল=hashpatal|ফোন=fon|নাম=nam|সময়=shômoy`,
+  phrases:`পানি খাওয়া=pani khaowa|পানি দিন, দয়া করে=pani din, dôya kore|পানি নেই=pani nei|চা খাওয়া=cha khaowa
+  |স্টেশনে যাওয়া=sṭeshone jaowa|স্টেশন থেকে আসা=sṭeshon theke asha|দোকানে যাওয়া=dokane jaowa|স্টেশন কোথায়?=sṭeshon kothay?
+  |আমি আগামীকাল যাব=ami agamikal jabo|আমি গতকাল গিয়েছিলাম=ami gôtokal giyechhilam|আমি আগামীকাল আসব=ami agamikal ashbo|আমি আজ যাব না=ami aj jabo na
+  |এটার দাম কত?=eṭar dam kôto?|ওটা কী?=oṭa ki?|এটা দিন, দয়া করে=eṭa din, dôya kore|উনি কে?=uni ke?
+  |নাস্তা খাওয়া=nasta khaowa|রাতের খাবার রান্না করা=rater khabar ranna kôra|আমি দুপুরের খাবার খেয়েছি=ami dupurer khabar kheyechhi|আমি খাচ্ছি না=ami khachchhi na
+  |ট্রেনে ওঠা=ṭrene oṭha|ট্রেন থেকে নামা=ṭren theke nama|গাড়ি চালানো=gaṛi chalano|ট্রেন দেরি করেছে=ṭren deri korechhe
+  |বই পড়া=boi pôṛa|বই কেনা=boi kena|চিঠি লেখা=chiṭhi lekha|খবরের কাগজ পড়া=khôborer kagoj pôṛa
+  |একটু অপেক্ষা করুন=ekṭu ôpekkha korun|আরেকবার বলুন=arekbar bolun|আস্তে বলুন=aste bolun|আমি একটু বুঝি=ami ekṭu bujhi
+  |আজ ঠান্ডা=aj ṭhanḍa|আজ গরম=aj gôrom|আগামীকাল বৃষ্টি হবে=agamikal brishṭi hôbe|গতকাল ঠান্ডা ছিল=gôtokal ṭhanḍa chhilo
+  |বন্ধুর সাথে দেখা করা=bondhur shathe dækha kôra|বন্ধুর সাথে কথা বলা=bondhur shathe kôtha bôla|শিক্ষককে জিজ্ঞাসা করা=shikkhokke jiggasha kôra|বন্ধুকে ফোন করা=bondhuke fon kôra`,
+  sentences:`আমি প্রতিদিন সকালে কফি খাই=ami protidin shôkale kofi khai|আমি প্রতিদিন সন্ধ্যায় চা খাই=ami protidin shondhay cha khai|আমি গতকাল কফি খেয়েছি=ami gôtokal kofi kheyechhi|আমি কফি খাই না=ami kofi khai na
+  |স্টেশন কি এখান থেকে দূরে?=sṭeshon ki ekhan theke dure?|স্টেশন এখান থেকে কাছে=sṭeshon ekhan theke kachhe|হাসপাতাল এখান থেকে দূরে=hashpatal ekhan theke dure|স্টেশনে হেঁটে যেতে দশ মিনিট লাগে=sṭeshone hẽṭe jete dôsh miniṭ lage
+  |আগামীকাল আমি বন্ধুর সাথে সিনেমা দেখব=agamikal ami bondhur shathe sinema dekhbo|গতকাল আমি বন্ধুর সাথে সিনেমা দেখেছি=gôtokal ami bondhur shathe sinema dekhechhi|আগামীকাল আমি একা সিনেমা দেখব=agamikal ami æka sinema dekhbo|আগামীকাল আমি বন্ধুর সাথে খাব=agamikal ami bondhur shathe khabo
+  |এই আপেলের দাম কত?=ei apeler dam kôto?|এই আপেলটা খুব মজা=ei apelṭa khub môja|ওই আপেলটা দামি=oi apelṭa dami|তিনটা আপেল দিন=tinṭa apel din
+  |ট্রেন কয়টায় আসে?=ṭren kôyṭay ashe?|ট্রেন তিনটায় আসে=ṭren tinṭay ashe|বাস কয়টায় ছাড়ে?=bas kôyṭay chhaṛe?|ট্রেন দশ মিনিট দেরি করেছে=ṭren dôsh miniṭ deri korechhe
+  |আমি একটু বাংলা বুঝি=ami ekṭu bangla bujhi|আমি একদম বাংলা বুঝি না=ami ækdôm bangla bujhi na|আমি একটু ইংরেজি বলি=ami ekṭu ingreji boli|আমি বাংলা শিখছি=ami bangla shikhchhi
+  |আজ বৃষ্টি হচ্ছে=aj brishṭi hochchhe|আগামীকাল হয়তো তুষার পড়বে=agamikal hôyto tushar poṛbe|গতকাল বৃষ্টি হয়েছিল=gôtokal brishṭi hoyechhilo|আজ আবহাওয়া সুন্দর, তাই না?=aj abhaowa shundor, tai na?
+  |টয়লেট কোথায়?=ṭôyleṭ kothay?|টয়লেট ওখানে=ṭôyleṭ okhane|বের হওয়ার পথ কোথায়?=ber hôowar pôth kothay?|ঢোকার পথ এদিকে=ḍhokar pôth edike
+  |এই সপ্তাহান্তে আপনি কী করবেন?=ei shôptahante apni ki korben?|এই সপ্তাহান্তে আমি বাড়িতে বিশ্রাম নেব=ei shôptahante ami baṛite bishram nebo|গত সপ্তাহান্তে আমি কেনাকাটা করতে গিয়েছিলাম=gôto shôptahante ami kenakaṭa korte giyechhilam|আমি প্রতি সপ্তাহে টেনিস খেলি=ami proti shôptahe ṭenis kheli
+  |আমার বড় বোন শিক্ষক=amar bôṛo bon shikkhok|আমার বড় ভাই ডাক্তার=amar bôṛo bhai ḍaktar|আমার বন্ধুর বড় বোন শিক্ষক=amar bondhur bôṛo bon shikkhok|আমার মা অফিসে কাজ করেন=amar ma ôfishe kaj kôren`}),
+ 'ru-RU':STD('Russian','ru-RU','ru','Russian',{roman:true,
+  phon:['ш щ ч ы','Consonants are said with a. Soft consonants, made with the tongue raised, are said with ya.','а:/a/ а:vowel|э:/ɛ/ э:vowel|и:/i/ и:vowel|ы:/ɨ/ ы:vowel|о:/o/ о:vowel|у:/u/ у:vowel|я:/ja/ я:vowel|е:/je/ е:vowel|ё:/jo/ ё:vowel|ю:/ju/ ю:vowel|па:/p/ п:stop|ба:/b/ б:stop|та:/t/ т:stop|да:/d/ д:stop|ка:/k/ к:stop|га:/ɡ/ г:stop|фа:/f/ ф:fric|ва:/v/ в:fric|са:/s/ с:hiss|за:/z/ з:hiss|ша:/ʂ/ ш:hiss|жа:/ʐ/ ж:hiss|ща:/ɕː/ щ:hiss|ха:/x/ х:fric|ца:/ts/ ц:affr|ча:/tɕ/ ч:affr|ма:/m/ м:son|на:/n/ н:son|ла:/ɫ/ л:son|ра:/r/ р:son|тя:/tʲ/ soft т:soft|дя:/dʲ/ soft д:soft|ся:/sʲ/ soft с:soft|ня:/nʲ/ soft н:soft|ля:/lʲ/ soft л:soft|ря:/rʲ/ soft р:soft'],
+  kana:['ша · ща','Sounds that English ears blur together: sh and shch, i and y, and hard and soft consonants.','ша:sha|ща:shcha|ча:cha|са:sa / жа:zha|ша:sha|за:za|ща:shcha / ца:tsa|ча:cha|са:sa|та:ta / мы:my|ми:mi|му:mu|мэ:me / ты:ty|ти:ti|ды:dy|ди:di / та:ta|тя:tya|да:da|дя:dya / са:sa|ся:sya|за:za|зя:zya / ла:la|ля:lya|ра:ra|ря:rya / на:na|ня:nya|ма:ma|мя:mya / лу:lu|лю:lyu|ло:lo|лё:lyo / па:pa|ба:ba|фа:fa|ва:va / ка:ka|га:ga|ха:kha|ша:sha'],
+  pairs:['Hard and soft pairs','угол · уголь','Pairs where a soft consonant, or one similar sound, changes the word.','угол:úgol:corner|уголь:úgol\':coal / брат:brat:brother|брать:brat\':to take / стал:stal:became|сталь:stal\':steel / ел:yel:ate|ель:yel\':spruce tree / вес:ves:weight|весь:ves\':all, whole / был:byl:was|бил:bil:was hitting / мышка:mýshka:little mouse|мишка:míshka:teddy bear / лук:luk:onion|люк:lyuk:hatch / рад:rad:glad|ряд:ryad:row / нос:nos:nose|нёс:nyós:was carrying / полка:pólka:shelf|полька:pól\'ka:polka / жар:zhar:heat|шар:shar:ball / дом:dom:house|том:tom:volume (book) / плач:plach:crying|плащ:plashch:raincoat / шить:shit\':to sew|жить:zhit\':to live / точка:tóchka:dot|дочка:dóchka:daughter / пить:pit\':to drink|петь:pet\':to sing / цвет:tsvet:color|свет:svet:light'],
+  words:`вода=vodá|есть=yest'|пить=pit'|идти=idtí|приходить=prikhodít'|видеть=vídet'|слушать=slúshat'|говорить=govorít'|читать=chitát'|писать=pisát'|покупать=pokupát'|спать=spat'|просыпаться=prosypát'sya|утро=útro|полдень=pólden'|ночь=noch'|вчера=vcherá|завтра=závtra|сейчас=seychás|станция=stántsiya|магазин=magazín|школа=shkóla|компания=kompániya|дом=dom|поезд=póyezd|машина=mashína|друг=drug|учитель=uchítel'|книга=kníga|деньги=dén'gi|письмо=pis'mó|работа=rabóta|выходной=vykhodnóy|дождь=dozhd'|погода=pogóda|холодный=kholódnyy|горячий=goryáchiy|дорогой=dorogóy|дешёвый=deshyóvyy|большой=bol'shóy|маленький=málen'kiy|новый=nóvyy|старый=stáryy|вкусный=vkúsnyy|трудный=trúdnyy|добрый=dóbryy|быстрый=býstryy|медленный=médlennyy|справа=správa|слева=sléva|наверху=naverkhú|внизу=vnizú|внутри=vnutrí|снаружи=snarúzhi|еда=yedá|рыба=rýba|мясо=myáso|овощи=óvoshchi|лекарство=lekárstvo|больница=bol'nítsa|телефон=telefón|имя=ímya|время=vrémya`,
+  phrases:`пить воду=pit' vódu|воду, пожалуйста=vódu, pozháluysta|воды нет=vodý net|пить чай=pit' chay
+  |идти на станцию=idtí na stántsiyu|идти со станции=idtí so stántsii|идти в магазин=idtí v magazín|где станция?=gde stántsiya?
+  |я пойду завтра=ya poydú závtra|я ходил вчера=ya khodíl vcherá|я приду завтра=ya pridú závtra|я не пойду сегодня=ya ne poydú sevódnya
+  |сколько это стоит?=skól'ko éto stóit?|что это такое?=shto éto takóye?|вот это, пожалуйста=vot éto, pozháluysta|кто это?=kto éto?
+  |завтракать=závtrakat'|готовить ужин=gotóvit' úzhin|я пообедал=ya poobédal|я не ем=ya ne yem
+  |сесть на поезд=sest' na póyezd|сойти с поезда=soytí s póyezda|водить машину=vodít' mashínu|поезд опоздал=póyezd opozdál
+  |читать книгу=chitát' knígu|купить книгу=kupít' knígu|писать письмо=pisát' pis'mó|читать газету=chitát' gazétu
+  |подождите, пожалуйста=podozhdíte, pozháluysta|ещё раз, пожалуйста=yeshchyó raz, pozháluysta|говорите медленнее, пожалуйста=govoríte médlenneye, pozháluysta|я немного понимаю=ya nemnógo ponimáyu
+  |сегодня холодно=sevódnya khólodno|сегодня жарко=sevódnya zhárko|завтра будет дождь=závtra búdet dozhd'|вчера было холодно=vcherá býlo khólodno
+  |встретиться с другом=vstrétit'sya s drúgom|говорить с другом=govorít' s drúgom|спросить учителя=sprosít' uchítelya|позвонить другу=pozvonít' drúgu`,
+  sentences:`Я пью кофе каждое утро=Ya p'yu kófe kázhdoye útro|Я пью чай каждый вечер=Ya p'yu chay kázhdyy vécher|Вчера я пил кофе=Vcherá ya pil kófe|Я не пью кофе=Ya ne p'yu kófe
+  |Станция далеко отсюда?=Stántsiya dalekó otsyúda?|Станция недалеко отсюда=Stántsiya nedalekó otsyúda|Больница далеко отсюда=Bol'nítsa dalekó otsyúda|До станции десять минут пешком=Do stántsii désyat' minút peshkóm
+  |Завтра я посмотрю фильм с другом=Závtra ya posmotryú fil'm s drúgom|Вчера я посмотрел фильм с другом=Vcherá ya posmotrél fil'm s drúgom|Завтра я посмотрю фильм один=Závtra ya posmotryú fil'm odín|Завтра я буду есть с другом=Závtra ya búdu yest' s drúgom
+  |Сколько стоит это яблоко?=Skól'ko stóit éto yábloko?|Это яблоко очень вкусное=Éto yábloko óchen' vkúsnoye|То яблоко дорогое=To yábloko dorogóye|Три яблока, пожалуйста=Tri yábloka, pozháluysta
+  |Во сколько приходит поезд?=Vo skól'ko prikhódit póyezd?|Поезд приходит в три часа=Póyezd prikhódit v tri chasá|Во сколько отходит автобус?=Vo skól'ko otkhódit avtóbus?|Поезд опоздал на десять минут=Póyezd opozdál na désyat' minút
+  |Я немного понимаю по-русски=Ya nemnógo ponimáyu po-rússki|Я совсем не понимаю по-русски=Ya sovsém ne ponimáyu po-rússki|Я немного говорю по-английски=Ya nemnógo govoryú po-anglíyski|Я учу русский язык=Ya uchú rússkiy yazýk
+  |Сегодня идёт дождь=Sevódnya idyót dozhd'|Завтра, наверное, будет снег=Závtra, navérnoye, búdet sneg|Вчера шёл дождь=Vcherá shyól dozhd'|Хорошая сегодня погода, правда?=Khoróshaya sevódnya pogóda, právda?
+  |Где туалет?=Gde tualét?|Туалет вон там=Tualét von tam|Где выход?=Gde výkhod?|Вход вот здесь=Vkhod vot zdes'
+  |Что ты делаешь в эти выходные?=Shto ty délayesh' v éti vykhodnýye?|В эти выходные я отдохну дома=V éti vykhodnýye ya otdokhnú dóma|В прошлые выходные я ходил по магазинам=V próshlyye vykhodnýye ya khodíl po magazínam|Я играю в теннис каждую неделю=Ya igráyu v ténnis kázhduyu nedélyu
+  |Моя старшая сестра — учительница=Moyá stárshaya sestrá - uchítel'nitsa|Мой старший брат — врач=Moy stárshiy brat - vrach|Старшая сестра моего друга — учительница=Stárshaya sestrá moyevó drúga - uchítel'nitsa|Моя мама работает в офисе=Moyá máma rabótayet v ófise`}),
+ 'ur-PK':STD('Urdu','ur-PK','ur','Urdu',{roman:true,novoice:'No Urdu voice is installed on this device. iPhones, iPads and Macs do not include one. Try an Android phone with Google Speech Services, or the Microsoft Edge browser on a computer.',
+  phon:['ت ٹ تھ ٹھ','Consonants are said with a long a; most vowels are heard in short words. A dot under a letter means the tongue curls back.','اب:/ə/ a:vowel|آ:/aː/ ā:vowel|اس:/ɪ/ i:vowel|عید:/iː/ ī:vowel|ایک:/eː/ e:vowel|ایسا:/ɛː/ ai:vowel|اون:/uː/ ū:vowel|اوس:/oː/ o:vowel|اور:/ɔː/ au:vowel|ہاں:/ãː/ nasal ā:vowel|کا:/k/ k:back|کھا:/kʰ/ kh:back|گا:/g/ g:back|گھا:/gʱ/ gh:back|قا:/q/ q:back|چا:/tʃ/ ch:palatal|چھا:/tʃʰ/ chh:palatal|جا:/dʒ/ j:palatal|جھا:/dʒʱ/ jh:palatal|ٹا:/ʈ/ ṭ:curled|ٹھا:/ʈʰ/ ṭh:curled|ڈا:/ɖ/ ḍ:curled|ڈھا:/ɖʱ/ ḍh:curled|تا:/t̪/ t:dental|تھا:/t̪ʰ/ th:dental|دا:/d̪/ d:dental|دھا:/d̪ʱ/ dh:dental|پا:/p/ p:lip|پھا:/pʰ/ ph:lip|با:/b/ b:lip|بھا:/bʱ/ bh:lip|فا:/f/ f:fric|سا:/s/ s:fric|شا:/ʃ/ sh:fric|زا:/z/ z:fric|خا:/x/ k͟h:fric|غا:/ɣ/ g͟h:fric|ہا:/h/ h:fric|ما:/m/ m:son|نا:/n/ n:son|یا:/j/ y:son|را:/r/ r:son|ڑا:/ɽ/ ṛ:son|لا:/l/ l:son|وا:/ʋ/ v, w:son'],
+  kana:['تا · ٹا','Sounds that English ears blur together: tongue on the teeth or curled back, with or without a puff of air, and the throat sounds.','تا:tā|تھا:thā|دا:dā|دھا:dhā / ٹا:ṭā|ٹھا:ṭhā|ڈا:ḍā|ڈھا:ḍhā / تا:tā|ٹا:ṭā|دا:dā|ڈا:ḍā / تھا:thā|ٹھا:ṭhā|دھا:dhā|ڈھا:ḍhā / کا:kā|کھا:khā|گا:gā|گھا:ghā / کا:kā|قا:qā|کھا:khā|خا:k͟hā / گا:gā|غا:g͟hā|گھا:ghā|خا:k͟hā / چا:chā|چھا:chhā|جا:jā|جھا:jhā / پا:pā|پھا:phā|با:bā|بھا:bhā / ڑا:ṛā|را:rā|ڈا:ḍā|لا:lā / با:bā|وا:vā|بھا:bhā|ما:mā / سا:sā|شا:shā|زا:zā|چھا:chhā'],
+  pairs:['Puffs of air, curled sounds and throat sounds','بات · بھات','Pairs where a puff of air, a curled tongue, a throat sound or a nasal changes the word.','بات:bāt:talk|بھات:bhāt:cooked rice / کھانا:khānā:food|گانا:gānā:song / دال:dāl:lentils|ڈال:ḍāl:branch / سات:sāt:seven|ساٹھ:sāṭh:sixty / چال:chāl:gait|چھال:chhāl:bark of a tree / تین:tīn:three|ٹین:ṭīn:tin / گول:gol:round|گھول:ghol:mixture / کم:kam:less|کام:kām:work / پتا:patā:address|پتّا:pattā:leaf / بچا:bachā:left over|بچّہ:bachchā:child / خان:k͟hān:Khan (title)|کان:kān:ear / باغ:bāg͟h:garden|باگ:bāg:rein / پانی:pānī:water|بانی:bānī:founder / کہا:kahā:said|کہاں:kahā̃:where / ساس:sās:mother-in-law|سانس:sā̃s:breath / قمر:qamar:moon|کمر:kamar:waist'],
+  words:`پانی=pānī|کھانا=khānā|پینا=pīnā|جانا=jānā|آنا=ānā|دیکھنا=dekhnā|سننا=sunnā|بولنا=bolnā|پڑھنا=paṛhnā|لکھنا=likhnā|خریدنا=k͟harīdnā|سونا=sonā|جاگنا=jāgnā|صبح=subah|دوپہر=dopahar|رات=rāt|گزرا ہوا کل=guzrā huā kal|آنے والا کل=āne vālā kal|ابھی=abhī|اسٹیشن=isṭeshan|دکان=dukān|اسکول=iskūl|کمپنی=kampanī|گھر=ghar|ٹرین=ṭren|گاڑی=gāṛī|دوست=dost|استاد=ustād|کتاب=kitāb|پیسے=paise|خط=k͟hat|کام=kām|چھٹی کا دن=chhuṭṭī kā din|بارش=bārish|موسم=mausam|ٹھنڈا=ṭhanḍā|گرم=garm|مہنگا=mahangā|سستا=sastā|بڑا=baṛā|چھوٹا=chhoṭā|نیا=nayā|پرانا=purānā|مزیدار=mazedār|مشکل=mushkil|مہربان=mehrbān|تیز=tez|آہستہ=āhista|دایاں=dāyā̃|بایاں=bāyā̃|اوپر=ūpar|نیچے=nīche|اندر=andar|باہر=bāhar|دوپہر کا کھانا=dopahar kā khānā:lunch|مچھلی=machhlī|گوشت=gosht|سبزیاں=sabziyā̃|دوا=davā|ہسپتال=haspatāl|فون=fon|نام=nām|وقت=vaqt`,
+  phrases:`پانی پینا=pānī pīnā|پانی دیجیے=pānī dījiye|پانی نہیں ہے=pānī nahī̃ hai|چائے پینا=chāe pīnā
+  |اسٹیشن جانا=isṭeshan jānā|اسٹیشن سے آنا=isṭeshan se ānā|دکان جانا=dukān jānā|اسٹیشن کہاں ہے؟=isṭeshan kahā̃ hai?
+  |میں کل جاؤں گا=maĩ kal jāū̃ gā|میں کل گیا تھا=maĩ kal gayā thā|میں کل آؤں گا=maĩ kal āū̃ gā|میں آج نہیں جاؤں گا=maĩ āj nahī̃ jāū̃ gā
+  |یہ کتنے کا ہے؟=ye kitne kā hai?|وہ کیا ہے؟=vo kyā hai?|یہ دیجیے=ye dījiye|وہ کون ہے؟=vo kaun hai?
+  |ناشتہ کرنا=nāshta karnā|رات کا کھانا بنانا=rāt kā khānā banānā|میں نے دوپہر کا کھانا کھایا=maĩ ne dopahar kā khānā khāyā|میں نہیں کھا رہا ہوں=maĩ nahī̃ khā rahā hū̃
+  |ٹرین میں چڑھنا=ṭren mẽ chaṛhnā|ٹرین سے اترنا=ṭren se utarnā|گاڑی چلانا=gāṛī chalānā|ٹرین دیر سے آئی=ṭren der se āī
+  |کتاب پڑھنا=kitāb paṛhnā|کتاب خریدنا=kitāb k͟harīdnā|خط لکھنا=k͟hat likhnā|اخبار پڑھنا=ak͟hbār paṛhnā
+  |ذرا رکیے=zarā rukiye|ایک بار پھر کہیے=ek bār phir kahiye|آہستہ بولیے=āhista boliye|میں تھوڑا سمجھتا ہوں=maĩ thoṛā samajhtā hū̃
+  |آج سردی ہے=āj sardī hai|آج گرمی ہے=āj garmī hai|کل بارش ہوگی=kal bārish hogī|کل سردی تھی=kal sardī thī
+  |دوست سے ملنا=dost se milnā|دوست سے بات کرنا=dost se bāt karnā|استاد سے پوچھنا=ustād se pūchhnā|دوست کو فون کرنا=dost ko fon karnā`,
+  sentences:`میں ہر صبح کافی پیتا ہوں=maĩ har subah kāfī pītā hū̃|میں ہر شام چائے پیتا ہوں=maĩ har shām chāe pītā hū̃|میں نے کل کافی پی=maĩ ne kal kāfī pī|میں کافی نہیں پیتا=maĩ kāfī nahī̃ pītā
+  |کیا اسٹیشن یہاں سے دور ہے؟=kyā isṭeshan yahā̃ se dūr hai?|اسٹیشن یہاں سے قریب ہے=isṭeshan yahā̃ se qarīb hai|ہسپتال یہاں سے دور ہے=haspatāl yahā̃ se dūr hai|اسٹیشن پیدل دس منٹ دور ہے=isṭeshan paidal das minaṭ dūr hai
+  |کل میں دوست کے ساتھ فلم دیکھوں گا=kal maĩ dost ke sāth film dekhū̃ gā|کل میں نے دوست کے ساتھ فلم دیکھی=kal maĩ ne dost ke sāth film dekhī|کل میں اکیلے فلم دیکھوں گا=kal maĩ akele film dekhū̃ gā|کل میں دوست کے ساتھ کھانا کھاؤں گا=kal maĩ dost ke sāth khānā khāū̃ gā
+  |یہ سیب کتنے کا ہے؟=ye seb kitne kā hai?|یہ سیب بہت مزیدار ہے=ye seb bahut mazedār hai|وہ سیب مہنگا ہے=vo seb mahangā hai|تین سیب دیجیے=tīn seb dījiye
+  |ٹرین کتنے بجے آتی ہے؟=ṭren kitne baje ātī hai?|ٹرین تین بجے آتی ہے=ṭren tīn baje ātī hai|بس کتنے بجے جاتی ہے؟=bas kitne baje jātī hai?|ٹرین دس منٹ دیر سے آئی=ṭren das minaṭ der se āī
+  |میں تھوڑی اردو سمجھتا ہوں=maĩ thoṛī urdū samajhtā hū̃|میں اردو بالکل نہیں سمجھتا=maĩ urdū bilkul nahī̃ samajhtā|میں تھوڑی انگریزی بولتا ہوں=maĩ thoṛī angrezī boltā hū̃|میں اردو سیکھ رہا ہوں=maĩ urdū sīkh rahā hū̃
+  |آج بارش ہو رہی ہے=āj bārish ho rahī hai|کل شاید برف گرے گی=kal shāyad barf gire gī|کل بارش ہوئی تھی=kal bārish huī thī|آج موسم اچھا ہے، ہے نا؟=āj mausam achchhā hai, hai nā?
+  |بیت الخلا کہاں ہے؟=baitul k͟halā kahā̃ hai?|بیت الخلا وہاں ہے=baitul k͟halā vahā̃ hai|باہر جانے کا راستہ کہاں ہے؟=bāhar jāne kā rāsta kahā̃ hai?|اندر آنے کا راستہ ادھر ہے=andar āne kā rāsta idhar hai
+  |آپ اس ہفتے کے آخر میں کیا کریں گے؟=āp is hafte ke āk͟hir mẽ kyā karẽ ge?|اس ہفتے کے آخر میں میں گھر پر آرام کروں گا=is hafte ke āk͟hir mẽ maĩ ghar par ārām karū̃ gā|پچھلے ہفتے کے آخر میں میں خریداری کرنے گیا تھا=pichhle hafte ke āk͟hir mẽ maĩ k͟harīdārī karne gayā thā|میں ہر ہفتے ٹینس کھیلتا ہوں=maĩ har hafte ṭenis kheltā hū̃
+  |میری بڑی بہن استانی ہے=merī baṛī bahan ustānī hai|میرا بڑا بھائی ڈاکٹر ہے=merā baṛā bhāī ḍākṭar hai|میرے دوست کی بڑی بہن استانی ہے=mere dost kī baṛī bahan ustānī hai|میری ماں دفتر میں کام کرتی ہیں=merī mā̃ daftar mẽ kām kartī haĩ`}),
 });
 const $=id=>document.getElementById(id);
 /* ---------- accounts: fill in from the Supabase project (Project settings > API) ---------- */
@@ -715,11 +845,11 @@ const synth=window.speechSynthesis;
 /* ---------- speech ---------- */
 function loadVoices(){
   if(!synth)return showNoVoice('Your browser has no speech synthesis, so audio cannot play here. Try Chrome, Safari or Edge.');
-  const nl=v=>v.lang.replace('_','-').toLowerCase();voices=synth.getVoices().filter(v=>nl(v).startsWith(lang.code.slice(0,2))).sort((a,b)=>(nl(b)===lang.code.toLowerCase())-(nl(a)===lang.code.toLowerCase()));
+  const nl=v=>v.lang.replace(/_/g,'-').toLowerCase().replace(/^cmn-(han[st]-)?/,'zh-');voices=synth.getVoices().filter(v=>nl(v).startsWith(lang.code.slice(0,2))&&!/^zh-(hant-)?(hk|mo)/.test(nl(v))).sort((a,b)=>(nl(b)===lang.code.toLowerCase())-(nl(a)===lang.code.toLowerCase()));
   const sel=$('voice');
   sel.innerHTML=voices.map((v,i)=>`<option value="${i}">${esc(v.name)}</option>`).join('')||'<option>None found</option>';
   const i=voices.findIndex(v=>v.name===S.voice);if(i>=0)sel.value=i;
-  if(synth.getVoices().length&&!voices.length)showNoVoice(`No ${lang.name} voice is installed on this device. On iPhone: Settings › Accessibility › Spoken Content › Voices › ${lang.name}. On Windows: Settings › Time & language › Speech › Add voices. On Android: install Google Speech Services ${lang.name} data.`);
+  if(synth.getVoices().length&&!voices.length)showNoVoice(lang.novoice||`No ${lang.name} voice is installed on this device. On iPhone: Settings › Accessibility › Spoken Content › Voices › ${lang.name}. On Windows: Settings › Time & language › Speech › Add voices. On Android: install Google Speech Services ${lang.name} data.`);
   else if(lang.strict&&voices.length&&nl(voices[0])!==lang.code.toLowerCase())showNoVoice(`This device has no ${lang.name} voice, so you will hear a different accent (${voices[0].lang}). Some sounds will not match the answers.`);
   else $('novoice').classList.add('hidden');
 }
@@ -760,7 +890,7 @@ let ac;function beep(ok){try{ac=ac||new AudioContext();const o=ac.createOscillat
 /* ---------- menu ---------- */
 function esc(s){return String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')}
 function renderMenu(){
-  lang=LANGS[S.lang]||LANGS.ja;
+  lang=LANGS[S.lang]||LANGS.ja;document.documentElement.dataset.lang=S.lang;
   $('lang').innerHTML=Object.entries(LANGS).sort((a,b)=>a[1].name.localeCompare(b[1].name)).map(([k,l])=>`<option value="${k}"${l.pro&&paywalled()?' disabled':''}>${l.name}${l.pro&&paywalled()?` (${PAY.name})`:''}</option>`).join('')+'<option disabled>More languages soon</option>';
   $('lang').value=S.lang;
   const best=store.get('best',{});

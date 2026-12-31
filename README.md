@@ -1,6 +1,6 @@
 # Ting
 
-Fast listening drills for language learners: hear a sound, word, number, phrase or sentence and pick or type what you heard. 22 languages: Arabic (Modern Standard), Croatian, Czech, Danish, Dutch, English (American), Finnish, French (Parisian), German, Hungarian, Icelandic, Italian, Japanese, Malay, Polish, Portuguese (Brazilian and European), Romanian, Slovak, Spanish (Latin American), Swedish and Turkish.
+Fast listening drills for language learners: hear a sound, word, number, phrase or sentence and pick or type what you heard. 27 languages: Arabic (Modern Standard), Bengali, Chinese (Mandarin), Croatian, Czech, Danish, Dutch, English (American), Finnish, French (Parisian), German, Hindi, Hungarian, Icelandic, Italian, Japanese, Malay, Polish, Portuguese (Brazilian and European), Romanian, Russian, Slovak, Spanish (Latin American), Swedish, Turkish and Urdu.
 
 Install it from the browser ("Add to Home Screen" on iPhone and Android, "Install app" in Chrome or Edge). It works offline after the first visit.
 
